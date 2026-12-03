@@ -19,7 +19,7 @@ This project focuses on solving the Ender 5 Max's core pain points:
 
 - **Completely solves the #1 pain point on the stock Ender-5 Max (unreliable Z-offset tuning & inaccurate bed mesh):**
   - Stock firmware struggles with reliable Z-offset tuning and bed mesh consistency due to nozzle ooze, fan vibration on the load cells, or leftover session offsets.
-  - This setup fixes it end-to-end with **Adaptive Bed Mesh (KAMP) + Auto Adjust Z-Offset**: `140°C` thermal nozzle wipe, all fans turned off (`M106 S0` / `M107`), `ACCURATE_G28` before & after probing (`ACCEL=2000`), and automatic Z-offset compensation for **PLA / PETG / TPU / ABS** on **Smooth PEI**.
+  - This setup fixes it end-to-end with **Adaptive Bed Mesh (KAMP) + Auto Adjust Z-Offset**: `140°C` thermal nozzle wipe, all fans turned off (`M106 S0` / `M107`), `ACCURATE_G28` before probing (`ACCEL=2000`), and automatic Z-offset clear & compensation for **PLA / PETG / TPU / ABS** on **Smooth PEI**.
 - **Fast End / Cancel Print Z-drop (`+30mm` instead of dropping to the bottom):**
   - On stock firmware, finishing or cancelling a print (`CANCEL_PRINT`) drops the `400×400` bed all the way to the bottom, wasting significant time.
   - `END_PRINT` and `CANCEL_PRINT` in `klipper_config/auto_leveling.cfg` safely drop the bed by only **`30mm`** (capped at `max_z - 5mm`) and park the toolhead at `(390, 390)`, making part removal fast and convenient.
@@ -69,10 +69,9 @@ The **Auto Adjust Z-Offset** workflow in `START_PRINT` (and its `PRINT_START` al
    - If `can_extrude` is true, **retracts `2.0mm`** (`G1 E-2.0 F1800`) to prevent ooze during probing.
    - Runs `NOZZLE_CLEAR` along the left bed edge (`x=-1, y=50..80`).
    - Turns off all fans (`M106 S0` and `M107`) to **eliminate mechanical vibration** on the 4× HX711 load cells (`[prtouch_v2]`).
-3. **Lock `Z = 0` → Smooth Bed Mesh → Second `ACCURATE_G28`:**
-   - Runs `ACCURATE_G28` to establish `Z = 0`.
-   - Based on the active selector (`ADAPTIVE_BED_MESH` / `FULL_BED_MESH`), runs `BED_MESH_CALIBRATE` (throttled to `ACCEL=2000 ACCEL_TO_DECEL=1000` in `Adaptive_Meshing.cfg`) or loads the saved `default` profile.
-   - Immediately runs a **second `ACCURATE_G28`** (like Bambu's `G29 -> G28` sequence) to **lock `Z = 0`** after mesh probing.
+3. **Lock `Z = 0` → Smooth Bed Mesh (`BED_MESH_CALIBRATE`):**
+   - Runs `ACCURATE_G28` once right before probing to establish `Z = 0`.
+   - Based on the active selector (`ADAPTIVE_BED_MESH` / `FULL_BED_MESH`), runs `BED_MESH_CALIBRATE` (throttled to `ACCEL=2000 ACCEL_TO_DECEL=1000` in `Adaptive_Meshing.cfg`) or loads the saved `default` profile. *(No post-mesh `ACCURATE_G28` is run so `Z = 0` does not shift while the mesh is active.)*
 4. **Post-mesh clear & automatic `total_z` calculation:**
    - Calls `_SET_GCODE_OFFSET Z=0 MOVE=0` again for a clean baseline, then computes:
      ```text
@@ -118,7 +117,7 @@ The **Auto Adjust Z-Offset** workflow in `START_PRINT` (and its `PRINT_START` al
 ### 2. KAMP Adaptive Meshing & Line Purge (`klipper_config/`)
 - `KAMP_Settings.cfg`: `verbose_enable: True`, `purge_height: 0.8`, `purge_margin: 30`, `purge_amount: 50`, `flow_rate: 12`, `smart_park_height: 10`.
 - `Adaptive_Meshing.cfg`: Wraps `_BED_MESH_CALIBRATE` with `SET_VELOCITY_LIMIT ACCEL=2000 ACCEL_TO_DECEL=1000` for smooth probing, then restores the previous `max_accel` / `max_accel_to_decel`.
-- `Line_Purge.cfg` & `Smart_Park.cfg`: Provides `_SMART_PARK` and `_LINE_PURGE` right next to the print area.
+- `Line_Purge.cfg` & `Smart_Park.cfg`: Provides `_SMART_PARK` and `_LINE_PURGE` right next to the print area; replaced `CX_PRINT_DRAW_ONE_LINE` fallback with a safe Klipper edge purge to prevent `key60` shutdown on large prints (e.g., PA tests).
 
 ---
 
@@ -284,7 +283,7 @@ ssh root@<PRINTER_IP> "chmod +x /usr/data/guppyscreen/guppyscreen && /etc/init.d
 
 ## 📖 Quick Usage Guide
 
-1. **Bambu-style Auto Z-Offset (`START_PRINT`):** Automatically wipes nozzle at `140°C`, turns off fans to stabilize load cells, runs `ACCURATE_G28` before & after Bed Mesh, and detects `PLA` / `PETG` / `TPU` / `ABS` (or infers from `BED_TEMP`) to apply the exact Z-offset.
+1. **Bambu-style Auto Z-Offset (`START_PRINT`):** Automatically wipes nozzle at `140°C`, turns off fans to stabilize load cells, runs `ACCURATE_G28` before Bed Mesh, and detects `PLA` / `PETG` / `TPU` / `ABS` (or infers from `BED_TEMP`) to apply the exact Z-offset.
 2. **Smooth Bed Mesh:** Automatically lowers probing speed (`150 mm/s`) and accel (`2000 mm/s²`) to protect and stabilize the 4× HX711 load cells.
 3. **Fast End / Cancel Print (`END_PRINT` / `CANCEL_PRINT`):** Safely drops the bed by only `30mm` instead of all the way to the bottom.
 4. *(Optional GuppyScreen)* **Display Resizer (`Settings -> Display`):** Drag the slider for `icon_scale` (`40%–100%`) and choose `font_size` (`8/10/12/14 px`).

@@ -19,7 +19,7 @@ Dự án tập trung giải quyết bài toán cốt lõi của Ender 5 Max:
 
 - **Chấm dứt hoàn toàn lỗi khó chịu nhất trên Ender-5 Max stock (Z-offset không ổn định & Bed Mesh sai lệch):**
   - Máy stock thường không thể tinh chỉnh Z-offset tin cậy và hay bị sai số bàn do nhựa thừa ở đầu phun, rung động quạt tác động lên load cell hoặc quên reset offset cũ.
-  - Dự án giải quyết triệt để bằng chuỗi **Adaptive Bed Mesh (KAMP) + Auto Adjust Z-Offset**: lau sạch đầu phun ở `140°C`, tắt toàn bộ quạt (`M106 S0` / `M107`), `ACCURATE_G28` trước & sau khi đo mesh (`ACCEL=2000`), rồi tự động bù trừ Z-offset chuẩn xác cho từng vật liệu (**PLA / PETG / TPU / ABS**) trên **Smooth PEI**.
+  - Dự án giải quyết triệt để bằng chuỗi **Adaptive Bed Mesh (KAMP) + Auto Adjust Z-Offset**: lau sạch đầu phun ở `140°C`, tắt toàn bộ quạt (`M106 S0` / `M107`), `ACCURATE_G28` trước khi đo mesh (`ACCEL=2000`), rồi tự động xóa & bù trừ Z-offset chuẩn xác cho từng vật liệu (**PLA / PETG / TPU / ABS**) trên **Smooth PEI**.
 - **Hạ bàn nhanh khi kết thúc hoặc hủy in (`+30mm` thay vì hạ kịch đáy):**
   - Trên máy stock, khi in xong hoặc bấm hủy in (`CANCEL_PRINT`), bàn nhiệt `400×400` thường hạ hết hành trình xuống tận đáy rất mất thời gian chờ.
   - `END_PRINT` và `CANCEL_PRINT` trong `klipper_config/auto_leveling.cfg` chỉ hạ bàn an toàn thêm **`30mm`** (giới hạn ở `max_z - 5mm`) và đỗ đầu in gọn tại `(390, 390)`, giúp lấy mẫu nhanh và tiết kiệm thời gian đáng kể.
@@ -69,10 +69,9 @@ Cơ chế **Auto Adjust Z-Offset** trong `START_PRINT` (và alias `PRINT_START`)
    - Nếu đầu phun đủ nhiệt đùn (`can_extrude`), tự động **retract `2.0mm`** (`G1 E-2.0 F1800`) để chống rỉ nhựa khi chạm bàn.
    - Chạy `NOZZLE_CLEAR` lau sạch mũi đầu phun tại mép trái bàn (`x=-1, y=50..80`).
    - Tắt toàn bộ quạt (`M106 S0` và `M107`) để **triệt tiêu rung động cơ học** tác động lên 4 cảm biến lực HX711 (`[prtouch_v2]`).
-3. **Khóa mốc `Z = 0` → Đo Bed Mesh êm ái → Re-home `Z` lần 2:**
-   - Chạy `ACCURATE_G28` để xác định mốc `Z = 0` chính xác.
-   - Dựa theo lựa chọn (`ADAPTIVE_BED_MESH` / `FULL_BED_MESH`), chạy `BED_MESH_CALIBRATE` (trong `Adaptive_Meshing.cfg` tự hạ gia tốc xuống `ACCEL=2000 ACCEL_TO_DECEL=1000` để đầu dò đo êm và ổn định) hoặc nạp profile `default`.
-   - Ngay sau khi đo mesh xong, chạy **`ACCURATE_G28` lần thứ 2** (tương tự chuỗi `G29 -> G28` trên Bambu) để **khóa chặt lại mốc `Z = 0`** sau quá trình di chuyển đo bàn.
+3. **Khóa mốc `Z = 0` → Đo Bed Mesh êm ái (`BED_MESH_CALIBRATE`):**
+   - Chạy `ACCURATE_G28` một lần ngay trước khi đo để xác định mốc `Z = 0` chính xác.
+   - Dựa theo lựa chọn (`ADAPTIVE_BED_MESH` / `FULL_BED_MESH`), chạy `BED_MESH_CALIBRATE` (trong `Adaptive_Meshing.cfg` tự hạ gia tốc xuống `ACCEL=2000 ACCEL_TO_DECEL=1000` để đầu dò đo êm và ổn định) hoặc nạp profile `default`. *(Không chạy `ACCURATE_G28` lần thứ 2 sau mesh để tránh làm lệch mốc `Z = 0` khi mesh đang kích hoạt).*
 4. **Reset lại offset sau Mesh & Tự động tính `total_z`:**
    - Gọi lại `_SET_GCODE_OFFSET Z=0 MOVE=0` để đảm bảo nền sạch trước khi áp dụng công thức bù trừ:
      ```text
@@ -118,7 +117,7 @@ Cơ chế **Auto Adjust Z-Offset** trong `START_PRINT` (và alias `PRINT_START`)
 ### 2. KAMP Adaptive Meshing & Line Purge (`klipper_config/`)
 - `KAMP_Settings.cfg`: `verbose_enable: True`, `purge_height: 0.8`, `purge_margin: 30`, `purge_amount: 50`, `flow_rate: 12`, `smart_park_height: 10`.
 - `Adaptive_Meshing.cfg`: Bọc `_BED_MESH_CALIBRATE` bằng `SET_VELOCITY_LIMIT ACCEL=2000 ACCEL_TO_DECEL=1000` giúp đầu dò di chuyển êm ái, sau đó tự động khôi phục `max_accel` / `max_accel_to_decel` cũ.
-- `Line_Purge.cfg` & `Smart_Park.cfg`: Hỗ trợ `_SMART_PARK` và `_LINE_PURGE` sát vùng in thực tế.
+- `Line_Purge.cfg` & `Smart_Park.cfg`: Hỗ trợ `_SMART_PARK` và `_LINE_PURGE` sát vùng in thực tế; đã thay fallback `CX_PRINT_DRAW_ONE_LINE` bằng đường purge Klipper an toàn ở mép bàn để tránh lỗi `key60` shutdown trên các bản in lớn (như test PA).
 
 ---
 
@@ -284,7 +283,7 @@ ssh root@<IP_MAY_IN> "chmod +x /usr/data/guppyscreen/guppyscreen && /etc/init.d/
 
 ## 📖 Hướng dẫn sử dụng nhanh
 
-1. **Bambu-style Auto Z-Offset (`START_PRINT`):** Tự động lau đầu phun `140°C`, tắt quạt chống rung load cell, chạy `ACCURATE_G28` trước & sau Bed Mesh, rồi nhận diện `PLA` / `PETG` / `TPU` / `ABS` (hoặc suy luận theo `BED_TEMP`) để cộng/trừ Z-offset chuẩn xác.
+1. **Bambu-style Auto Z-Offset (`START_PRINT`):** Tự động lau đầu phun `140°C`, tắt quạt chống rung load cell, chạy `ACCURATE_G28` trước Bed Mesh, rồi nhận diện `PLA` / `PETG` / `TPU` / `ABS` (hoặc suy luận theo `BED_TEMP`) để cộng/trừ Z-offset chuẩn xác.
 2. **Smooth Bed Mesh:** Tự động hạ tốc độ (`150 mm/s`) và gia tốc (`2000 mm/s²`) khi dò bàn để bảo vệ và tăng độ chính xác cho 4 cảm biến load cell HX711.
 3. **Kết thúc / Hủy in nhanh (`END_PRINT` / `CANCEL_PRINT`):** Chỉ hạ bàn thêm `30mm` thay vì hạ kịch đáy.
 4. *(Tùy chọn GuppyScreen)* **Display Resizer (`Settings -> Display`):** Kéo thanh trượt chỉnh `icon_scale` (`40%–100%`) và chọn `font_size` (`8/10/12/14 px`).
