@@ -59,16 +59,44 @@ Dự án tập trung giải quyết đồng thời hai phần cốt lõi:
 - `Adaptive_Meshing.cfg`: Bọc `_BED_MESH_CALIBRATE` bằng `SET_VELOCITY_LIMIT ACCEL=2000 ACCEL_TO_DECEL=1000` giúp đầu dò di chuyển êm ái, sau đó tự động khôi phục `max_accel` / `max_accel_to_decel` cũ.
 - `Line_Purge.cfg` & `Smart_Park.cfg`: Hỗ trợ `_SMART_PARK` và `_LINE_PURGE` sát vùng in thực tế.
 
-### 3. Quy trình tự động kiểu Bambu Lab (`klipper_config/auto_leveling.cfg`)
-- **`START_PRINT` / `PRINT_START`:**
-  1. Reset Z-offset phiên hiện tại (`_SET_GCODE_OFFSET Z=0`) mà không ghi đè `variables.cfg`.
-  2. Gia nhiệt bàn + preheat đầu phun `140°C`, retract `2.0mm`, lau sạch đầu phun ở mép trái (`NOZZLE_CLEAR`).
-  3. Tắt toàn bộ quạt (`M106 S0` / `M107`) để triệt tiêu rung động lên load cell.
-  4. `ACCURATE_G28` → chạy **Adaptive Mesh** hoặc **Full Mesh** (hoặc load `default`) → re-home Z (`ACCURATE_G28`).
-  5. Áp dụng **Auto Z-Offset**: `z_base=0.000`, `z_smooth_adj=0.030`, `z_textured_adj=0.010`, `z_high_temp_adj=-0.030` (khi bàn `>89°C`), `z_pla_adj=0.000`, `z_petg_adj=0.025`, `z_tpu_adj=0.020`.
-  6. `_SMART_PARK` → gia nhiệt in → `_LINE_PURGE` (hoặc đường purge dự phòng).
-- **`CLEAN_NOZZLE`, `AUTO_BED_LEVEL`, `AUTO_Z_OFFSET`, `RESET_Z_OFFSET`:** Bộ macro tiện ích chạy độc lập bất cứ lúc nào.
-- **`END_PRINT` & `CANCEL_PRINT`:** Retract `2mm`, hạ bàn an toàn **30mm** (thay vì hạ kịch đáy), đỗ đầu in tại `(390, 390)`, tắt quạt/nhiệt/motor.
+### 3. Quy trình tự động & Auto Adjust Z-Offset kiểu Bambu Lab (`klipper_config/auto_leveling.cfg`)
+
+Cơ chế **Auto Adjust Z-Offset** trong `START_PRINT` (và alias `PRINT_START`) được thiết kế theo triết lý của Bambu Lab: luôn đưa mặt phẳng tham chiếu về `Z = 0` tuyệt đối bằng cảm biến lực load cell trước, sau đó mới tự động cộng/trừ bù trừ theo **loại tấm in (plate)**, **nhiệt độ bàn** và **vật liệu (filament)**. Quy trình diễn ra từng bước như sau:
+
+1. **Xóa Z-Offset phiên hiện tại trước khi đo (`_SET_GCODE_OFFSET Z=0 MOVE=0`):**
+   - Gọi `_SET_GCODE_OFFSET Z=0 MOVE=0` (lệnh nội bộ, **không** ghi đè file `variables.cfg`) và `CLEAR_PAUSE`.
+   - **Lý do:** Nếu giữ lại Z-offset cũ từ lần in hoặc lần tinh chỉnh trước trong khi chạy `G28` / `BED_MESH_CALIBRATE`, mốc `Z = 0` khi dò bàn sẽ bị lệch cộng dồn, dẫn đến sai số mesh hoặc cào mặt bàn.
+2. **Làm sạch đầu phun bằng nhiệt & ngắt rung động Load-Cell:**
+   - Gia nhiệt bàn (`M140` → `M190`) và làm nóng đầu phun lên **`140°C`** (`M104`/`M109` — đủ mềm nhựa thừa nhưng không gây chảy rỉ).
+   - Nếu đầu phun đủ nhiệt đùn (`can_extrude`), tự động **retract `2.0mm`** (`G1 E-2.0 F1800`) để chống rỉ nhựa khi chạm bàn.
+   - Chạy `NOZZLE_CLEAR` lau sạch mũi đầu phun tại mép trái bàn (`x=-1, y=50..80`).
+   - Tắt toàn bộ quạt (`M106 S0` và `M107`) để **triệt tiêu rung động cơ học** tác động lên 4 cảm biến lực HX711 (`[prtouch_v2]`).
+3. **Khóa mốc `Z = 0` → Đo Bed Mesh êm ái → Re-home `Z` lần 2:**
+   - Chạy `ACCURATE_G28` để xác định mốc `Z = 0` chính xác.
+   - Dựa theo lựa chọn trên GuppyScreen (`ADAPTIVE_BED_MESH` / `FULL_BED_MESH`), chạy `BED_MESH_CALIBRATE` (trong `Adaptive_Meshing.cfg` tự hạ gia tốc xuống `ACCEL=2000 ACCEL_TO_DECEL=1000` để đầu dò đo êm và ổn định) hoặc nạp profile `default`.
+   - Ngay sau khi đo mesh xong, chạy **`ACCURATE_G28` lần thứ 2** (tương tự chuỗi `G29 -> G28` trên Bambu) để **khóa chặt lại mốc `Z = 0`** sau quá trình di chuyển đo bàn.
+4. **Reset lại offset sau Mesh & Tự động tính `total_z`:**
+   - Gọi lại `_SET_GCODE_OFFSET Z=0 MOVE=0` để đảm bảo nền sạch trước khi áp dụng công thức bù trừ:
+     ```text
+     total_z = z_base + plate_adj + temp_adj + mat_adj
+     ```
+   - Trong đó các biến mặc định trong `START_PRINT`:
+     - `z_base = 0.000 mm`, `plate_adj = +0.030 mm` (`Smooth PEI Plate`; `z_textured_adj = +0.010 mm`).
+     - `temp_adj = -0.030 mm` nếu `BED_TEMP > 89°C` (bù giãn nở nhiệt bàn khi in nhiệt cao), ngược lại `0.000 mm`.
+     - `mat_adj`: **PLA** `+0.000 mm`, **PETG** `+0.025 mm`, **TPU** `+0.020 mm`.
+   - **Tự động nhận diện vật liệu nếu Slicer không truyền `FILAMENT`:**
+     - `BED_TEMP > 89°C` → tự nhận **`ABS`**
+     - `BED_TEMP >= 70°C` → tự nhận **`PETG`**
+     - Ngược lại → tự nhận **`PLA`**
+   - **Ví dụ kết quả `total_z` thực tế trên Smooth PEI:**
+     - **PLA** (`bed <= 89°C`): `0.000 + 0.030 + 0.000 + 0.000` = **`+0.030 mm`**
+     - **PETG** (`bed <= 89°C`): `0.000 + 0.030 + 0.000 + 0.025` = **`+0.055 mm`** (giảm bám dính quá chặt trên PEI)
+     - **TPU** (`bed <= 89°C`): `0.000 + 0.030 + 0.000 + 0.020` = **`+0.050 mm`**
+     - **ABS / ASA** (`BED_TEMP > 89°C`): `0.000 + 0.030 - 0.030 + 0.000` = **`0.000 mm`**
+5. **Smart Park & Purge Line:**
+   - Sau khi áp dụng `_SET_GCODE_OFFSET Z={total_z} MOVE=0`, máy chạy `_SMART_PARK`, gia nhiệt đầu phun đến `EXTRUDER_TEMP`, rồi vẽ `_LINE_PURGE` (hoặc đường purge dự phòng) trước khi bắt đầu in.
+
+- **Các macro tiện ích đi kèm:** `CLEAN_NOZZLE`, `AUTO_BED_LEVEL`, `AUTO_Z_OFFSET`, `RESET_Z_OFFSET`, `END_PRINT` & `CANCEL_PRINT` (retract `2mm`, hạ bàn an toàn **30mm** thay vì hạ kịch đáy, đỗ đầu in tại `(390, 390)`, tắt quạt/nhiệt/motor).
 
 ---
 
