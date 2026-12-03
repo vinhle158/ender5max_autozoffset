@@ -28,6 +28,12 @@ Dự án tập trung giải quyết đồng thời hai phần cốt lõi:
 
 ## 📸 Hình ảnh thực tế & Biểu đồ hiệu chuẩn
 
+### Video Demo GuppyScreen ZBOLT
+![GuppyScreen ZBOLT Demo](docs/guppyscreen_demo.gif)
+
+🎬 **[Tải / Xem video MP4 chất lượng cao 720p (`docs/guppyscreen_demo.mp4`, ~7.1 MB)](docs/guppyscreen_demo.mp4)**
+> *Mẹo GitHub:* GitHub README không tự hiển thị trình phát video cho file `.mp4` nằm trong repo (chỉ phát `.gif`/`.webp` inline). Nếu muốn hiển thị trình phát video trực tiếp trên GitHub, bạn chỉ cần mở chế độ sửa `README.md` trên web GitHub rồi kéo-thả file `docs/guppyscreen_demo.mp4` (đã tối ưu dưới giới hạn **10 MB** của GitHub) vào khung soạn thảo.
+
 ### Biểu đồ Input Shaper & Belt Calibration (`lis2dw`)
 | Belt Calibration | Resonance X (`mzv` @ 54.5 Hz) | Resonance Y (`mzv` @ 38.9 Hz) |
 | :---: | :---: | :---: |
@@ -157,6 +163,8 @@ ender5-max-guppy-zbolt/
 │   ├── display_panel.h                 # Header của DisplayPanel mới
 │   └── display_panel.cpp               # Source của DisplayPanel mới
 ├── docs/
+│   ├── guppyscreen_demo.gif            # GIF demo thao tác GuppyScreen ZBOLT (~4.4 MB)
+│   ├── guppyscreen_demo.mp4            # Video 720p H.264 (~7.1 MB, dưới giới hạn 10 MB của GitHub)
 │   ├── belts_calibration.png           # Biểu đồ đo dây đai
 │   ├── resonances_x.png                # Biểu đồ Input Shaper trục X
 │   ├── resonances_y.png                # Biểu đồ Input Shaper trục Y

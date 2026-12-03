@@ -28,6 +28,12 @@ This project focuses on two core pillars:
 
 ## 📸 Real Photos & Calibration Plots
 
+### GuppyScreen ZBOLT Demo Video
+![GuppyScreen ZBOLT Demo](docs/guppyscreen_demo.gif)
+
+🎬 **[Download / Watch 720p MP4 (`docs/guppyscreen_demo.mp4`, ~7.1 MB)](docs/guppyscreen_demo.mp4)**
+> *GitHub Tip:* GitHub READMEs do not render repo-local `.mp4` files as inline video players (only `.gif`/`.webp` animate inline). To get an inline video player on GitHub, edit `README.en.md` on GitHub.com and drag-and-drop `docs/guppyscreen_demo.mp4` (already optimized under GitHub's **10 MB** limit) into the editor.
+
 ### Input Shaper & Belt Calibration Plots (`lis2dw`)
 | Belt Calibration | Resonance X (`mzv` @ 54.5 Hz) | Resonance Y (`mzv` @ 38.9 Hz) |
 | :---: | :---: | :---: |
@@ -157,6 +163,8 @@ ender5-max-guppy-zbolt/
 │   ├── display_panel.h                 # New DisplayPanel header
 │   └── display_panel.cpp               # New DisplayPanel source
 ├── docs/
+│   ├── guppyscreen_demo.gif            # Animated GIF demo of GuppyScreen ZBOLT (~4.4 MB)
+│   ├── guppyscreen_demo.mp4            # 720p H.264 video (~7.1 MB, under GitHub's 10 MB limit)
 │   ├── belts_calibration.png           # Belt calibration plot
 │   ├── resonances_x.png                # X-axis Input Shaper plot
 │   ├── resonances_y.png                # Y-axis Input Shaper plot
