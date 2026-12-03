@@ -292,10 +292,10 @@ ssh root@<IP_MAY_IN> "chmod +x /usr/data/guppyscreen/guppyscreen && /etc/init.d/
 
 ---
 
-## ☕ Ủng hộ tác giả (Buy Me a Coffee)
+## ☕ Ủng hộ tác giả (Donate / Ko-fi)
 
-Nếu bộ cấu hình **Auto Z-Offset & Klipper Tuning (cùng GuppyScreen ZBOLT)** giúp chiếc **Ender 5 Max** của bạn in mượt hơn, chính xác hơn và tiết kiệm thời gian căn chỉnh mỗi ngày, bạn có thể mời mình một ly cà phê để tiếp thêm động lực nhé!
+Nếu bộ cấu hình **Auto Z-Offset & Klipper Tuning (cùng GuppyScreen ZBOLT)** giúp chiếc **Ender 5 Max** của bạn in mượt hơn, chính xác hơn và tiết kiệm thời gian căn chỉnh mỗi ngày, bạn có thể mời mình một ly cà phê trên Ko-fi để tiếp thêm động lực nhé!
 
-👉 **[Buy Me a Coffee — Link ủng hộ tại đây](https://buymeacoffee.com/YOUR_USERNAME_HERE)** *(tác giả vui lòng thay link của mình vào đây)*
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/G6R32BQTDZ)
 
 Mọi đóng góp, góp ý hoặc báo lỗi (Issue / Pull Request) đều rất được hoan nghênh! 🙌

@@ -292,10 +292,10 @@ ssh root@<PRINTER_IP> "chmod +x /usr/data/guppyscreen/guppyscreen && /etc/init.d
 
 ---
 
-## ☕ Buy Me a Coffee
+## ☕ Support the Author (Ko-fi)
 
-If this **Auto Z-Offset & Klipper Tuning (plus optional GuppyScreen ZBOLT)** setup makes your **Ender 5 Max** print smoother, more accurately, and saves you time every day, consider buying me a coffee to support future updates!
+If this **Auto Z-Offset & Klipper Tuning (plus optional GuppyScreen ZBOLT)** setup makes your **Ender 5 Max** print smoother, more accurately, and saves you time every day, consider supporting me on Ko-fi!
 
-👉 **[Buy Me a Coffee — Support Link Here](https://buymeacoffee.com/YOUR_USERNAME_HERE)** *(author: replace with your link)*
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/G6R32BQTDZ)
 
 Contributions, feedback, and Issues / Pull Requests are always welcome! 🙌
