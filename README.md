@@ -185,10 +185,19 @@ ender5-max-guppy-zbolt/
 
 ## 🤖 Cài đặt nhanh bằng AI Agent
 
-Nếu bạn sử dụng AI Coding Agent (như **Antigravity**, **Cursor**, **Claude Code**, v.v.), bạn có thể sao chép đoạn prompt dưới đây, thay `<your-username>` và `<PRINTER_IP>` bằng thông tin máy của bạn rồi gửi cho Agent thực thi tự động:
+Nếu bạn sử dụng AI Coding Agent (như **Antigravity**, **Cursor**, **Claude Code**, v.v.), bạn có thể sao chép đoạn prompt dưới đây, thay `<your-username>`, `<PRINTER_IP>` và `<ROOT_PASSWORD>` bằng thông tin máy của bạn rồi gửi cho Agent thực thi tự động.
+
+> [!IMPORTANT]
+> **Nhớ cung cấp tài khoản `root` (username & password) cho AI Agent:**
+> Để lấy mật khẩu `root` trên màn hình gốc Creality của máy in, vào **Settings (Cài đặt) → Expert Mode (Chế độ chuyên gia) → Root Account** (đồng ý/chờ hết thời gian cảnh báo miễn trừ trách nhiệm để hiện mật khẩu `root`).
 
 ```text
-Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, then deploy it to my Ender 5 Max at root@<PRINTER_IP> via SSH/SCP:
+Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, then deploy it to my Ender 5 Max via SSH/SCP:
+- Printer SSH: root@<PRINTER_IP>
+- Root user: root
+- Root password: <ROOT_PASSWORD>
+
+Steps:
 1. Back up all existing Klipper configs (/usr/data/printer_data/config/) and GuppyScreen (/usr/data/guppyscreen/guppyscreen) before making changes.
 2. Check if Creality Helper Script modules (Moonraker, Fluidd, KAMP, Save Z-Offset, Useful Macros, GuppyScreen) are installed; install any missing prerequisites via /usr/data/helper-script/helper.sh.
 3. Preserve my existing #*# <--- SAVE_CONFIG ---> block if present, then deploy klipper_config/*.cfg (including Helper-Script/KAMP/*.cfg) and release/guppyscreen (chmod +x).
@@ -199,7 +208,7 @@ Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, th
 
 ## 🚀 Hướng dẫn cài đặt từ đầu cho người dùng mới
 
-> **Lưu ý:** Luôn sao lưu (backup) các file gốc trên máy in trước khi ghi đè. Kết nối SSH vào máy in bằng tài khoản `root` (ví dụ `ssh root@<IP_MAY_IN>`).
+> **Lưu ý:** Luôn sao lưu (backup) các file gốc trên máy in trước khi ghi đè. Kết nối SSH vào máy in bằng tài khoản `root` (ví dụ `ssh root@<IP_MAY_IN>`). Nếu chưa bật SSH/root, vào màn hình máy in: **Settings (Cài đặt) → Expert Mode (Chế độ chuyên gia) → Root Account** để xem mật khẩu.
 
 ### Bước 1: Cài đặt Creality Helper Script
 Trên terminal SSH của máy in, chạy lệnh sau để cài đặt **Creality Helper Script**:

@@ -185,10 +185,19 @@ ender5-max-guppy-zbolt/
 
 ## 🤖 Quick Setup with an AI Agent
 
-If you use an AI Coding Agent (**Antigravity**, **Cursor**, **Claude Code**, etc.), replace `<your-username>` and `<PRINTER_IP>` in the prompt below and paste it to your agent:
+If you use an AI Coding Agent (**Antigravity**, **Cursor**, **Claude Code**, etc.), replace `<your-username>`, `<PRINTER_IP>`, and `<ROOT_PASSWORD>` in the prompt below and paste it to your agent.
+
+> [!IMPORTANT]
+> **Remember to provide the `root` username and password to your AI Agent:**
+> To find the `root` password on your stock Creality printer screen, go to **Settings → Expert Mode → Root Account** (accept/wait for the disclaimer countdown to reveal the `root` password).
 
 ```text
-Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, then deploy it to my Ender 5 Max at root@<PRINTER_IP> via SSH/SCP:
+Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, then deploy it to my Ender 5 Max via SSH/SCP:
+- Printer SSH: root@<PRINTER_IP>
+- Root user: root
+- Root password: <ROOT_PASSWORD>
+
+Steps:
 1. Back up all existing Klipper configs (/usr/data/printer_data/config/) and GuppyScreen (/usr/data/guppyscreen/guppyscreen) before making changes.
 2. Check if Creality Helper Script modules (Moonraker, Fluidd, KAMP, Save Z-Offset, Useful Macros, GuppyScreen) are installed; install any missing prerequisites via /usr/data/helper-script/helper.sh.
 3. Preserve my existing #*# <--- SAVE_CONFIG ---> block if present, then deploy klipper_config/*.cfg (including Helper-Script/KAMP/*.cfg) and release/guppyscreen (chmod +x).
@@ -199,7 +208,7 @@ Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, th
 
 ## 🚀 Step-by-Step Installation Guide for New Users
 
-> **Note:** Always back up your original files before overwriting anything. Connect to your printer via SSH as `root` (e.g., `ssh root@<PRINTER_IP>`).
+> **Note:** Always back up your original files before overwriting anything. Connect to your printer via SSH as `root` (e.g., `ssh root@<PRINTER_IP>`). If you don't have the password yet, check **Settings → Expert Mode → Root Account** on the printer screen.
 
 ### Step 1: Install Creality Helper Script
 In your printer's SSH terminal, run:
