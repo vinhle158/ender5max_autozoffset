@@ -1,54 +1,86 @@
-# Ender 5 Max — GuppyScreen ZBOLT Edition
+# Ender 5 Max — Klipper Tuning & GuppyScreen ZBOLT Edition
 
-Phiên bản tùy biến **GuppyScreen** và **Klipper Macros** dành riêng cho **Creality Ender 5 Max (400×400, màn hình dọc 272×480)**, tối ưu hóa giao diện cảm ứng, bổ sung **Live Display Resizer**, trạng thái trực tiếp cho **Extruder / Fine-Tune**, chọn nhanh chế độ **Bed Mesh (Adaptive / Full / Skip)** và quy trình **Bambu-style Auto Z-Offset** theo vật liệu (PLA / PETG / TPU) & nhiệt độ bàn.
+Bộ cấu hình **Klipper Tuning toàn diện** và **GuppyScreen ZBOLT** dành riêng cho **Creality Ender 5 Max (CoreXY 400×400×400, 3 MCU: `CR4NS200323C10` + `nozzle_mcu` + `leveling_mcu`, màn hình dọc 272×480)**.
 
----
-
-## 📸 Giao diện thực tế (Screenshots)
-
-| Màn hình chính (Home) | Cài đặt (Settings) |
-| :---: | :---: |
-| ![Home](docs/zbolt_home.png) | ![Settings](docs/zbolt_settings.png) |
-
-| Display Resizer | Home sau khi thu gọn Icon/Font |
-| :---: | :---: |
-| ![Display Resizer](docs/zbolt_display.png) | ![Home Resized](docs/zbolt_home_resized.png) |
+Dự án tập trung giải quyết đồng thời hai phần cốt lõi:
+1. **Tinh chỉnh phần cứng & Klipper (`klipper_config/`):** Hiệu chuẩn **Input Shaper (LIS2DW)**, **Belt Tension**, **Rotation Distance X/Y/Z/Extruder**, **Pressure Advance & PID**, tối ưu **4× HX711 Load-Cell (`[prtouch_v2]`)**, **Smooth Bed Mesh + KAMP**, và quy trình **Bambu-style `START_PRINT` / Auto Z-Offset** theo vật liệu.
+2. **Tùy biến giao diện cảm ứng GuppyScreen (`release/guppyscreen` & `src_patch/`):** Bổ sung **Live Display Resizer**, trạng thái trực tiếp cho **Extruder / Fine-Tune**, chọn nhanh chế độ **Bed Mesh (Adaptive / Full / Skip)** và bố cục tối ưu cho màn hình dọc 272×480.
 
 ---
 
-## 🚀 Thành tựu & So sánh với bản Stock Creality / GuppyScreen gốc
+## 📸 Hình ảnh thực tế & Biểu đồ hiệu chuẩn
 
-| Tính năng | Stock Creality / GuppyScreen gốc | Bản ZBOLT Edition |
+### Biểu đồ Input Shaper & Belt Calibration (`lis2dw`)
+| Belt Calibration | Resonance X (`mzv` @ 54.5 Hz) | Resonance Y (`mzv` @ 38.9 Hz) |
+| :---: | :---: | :---: |
+| ![Belt Calibration](docs/belts_calibration.png) | ![Resonance X](docs/resonances_x.png) | ![Resonance Y](docs/resonances_y.png) |
+
+### Giao diện GuppyScreen ZBOLT (272×480 Portrait)
+| Home | Settings | Display Resizer | Home (Sau thu gọn) |
+| :---: | :---: | :---: | :---: |
+| ![Home](docs/zbolt_home.png) | ![Settings](docs/zbolt_settings.png) | ![Display Resizer](docs/zbolt_display.png) | ![Home Resized](docs/zbolt_home_resized.png) |
+
+---
+
+## 🚀 Thành tựu & So sánh với bản Stock Creality
+
+| Hạng mục | Stock Creality / GuppyScreen gốc | Bản ZBOLT & Klipper Tuning |
 | :--- | :--- | :--- |
-| **Bố cục màn hình dọc (272×480)** | Một số panel bị tràn viền, chữ chồng lấn, nút bấm quá to hoặc bị cắt | Thiết kế lại responsive cho `GUPPY_PORTRAIT` (272×480), tabview đặt dưới đáy, lưới 2 cột gọn gàng |
-| **Kích thước Icon & Font** | Cố định cứng trong mã nguồn, muốn đổi phải biên dịch lại | **Live Display Resizer**: chỉnh tỷ lệ icon (`40%–100%`) và cỡ chữ (`8/10/12/14 px`) trực tiếp trên màn hình, xem trước (preview) tức thì và lưu vào `guppyconfig.json` |
-| **Trạng thái Extruder** | Bấm Load/Unload/Extrude/Retract không biết máy đang gia nhiệt hay đang chạy | Hiển thị trạng thái trực tiếp (`Heating...`, `Extruding...`, `Retracting...`, `Loading...`, `Unloading...`, `Cooling...`) và khóa nút khi lệnh G-code đang thực thi để tránh bấm nhầm |
-| **Tinh chỉnh Z-Offset (Fine-Tune)** | Hiển thị 2 số lẻ, không báo trạng thái gửi lệnh | Hiển thị **3 số thập phân (`0.000mm`)** cho Z-offset, **2 số thập phân (`0.00mm/s`)** cho Pressure Advance, kèm phản hồi `Ready` / `Z +0.01...` / `Z +0.01 OK` / `Failed!` |
-| **Chọn chế độ Bed Mesh trước khi in** | Phải vào Mainsail/Fluidd bật tắt pin KAMP | Nút chọn trực tiếp **Adaptive \| Full \| Skip** ngay trên màn hình Print, đồng bộ hai chiều với Klipper `output_pin ADAPTIVE_BED_MESH` và `FULL_BED_MESH` |
-| **Độ mượt & độ chính xác Bed Mesh** | `speed: 350`, gia tốc cao gây rung load cell `[prtouch_v2]` | Giảm `speed: 150` trong `printer.cfg` và giới hạn tạm `ACCEL=2000 ACCEL_TO_DECEL=1000` khi KAMP probe, rồi tự động khôi phục sau khi đo xong |
-| **Auto Z-Offset kiểu Bambu Lab** | Z-offset cố định thủ công, dễ bị cào bàn hoặc hở lớp đầu khi đổi PLA/PETG | Quy trình `START_PRINT` tự động: lau đầu phun 140°C ở mép trái, tắt toàn bộ quạt chống rung load cell, Adaptive/Full Mesh + re-home Z, tự bù Z-offset theo **PLA / PETG / TPU + loại plate + nhiệt độ bàn** |
+| **Input Shaper (`[input_shaper]`)** | Chưa tối ưu hoặc dùng cấu hình cũ (`ei` X=44.0 Hz, Y=48.2 Hz) | Đo trực tiếp bằng gia tốc kế **`lis2dw`** trên `nozzle_mcu`, chuyển sang **`mzv` X=54.5 Hz, Y=38.9 Hz** cho góc sắc nét, giảm ringing rõ rệt ở tốc độ cao |
+| **Hiệu chuẩn bước & dòng TMC2209** | Thông số mặc định chưa bù sai số cơ khí | Hiệu chuẩn `rotation_distance` **X=63.874**, **Y=64.024**, **Z=3.9930**, **Extruder=6.72**; X/Y `run_current: 2.0A`, `microsteps: 32`, `driver_SGTHRS: 80` |
+| **Extruder PID & Pressure Advance** | Dễ thiếu/thừa nhựa ở góc và thay đổi nhiệt độ | **`pressure_advance: 0.04`**, PID nóng đầu phun (`kp=20.145, ki=1.919, kd=52.881`), `max_temp: 320°C` |
+| **Load-Cell Leveling (`[prtouch_v2]`)** | Quạt thổi gây nhiễu cảm biến lực HX711, dễ dính nhựa đầu phun khi đo | Tự động lau đầu phun 140°C ở mép trái (`x=-1, y=50..80`), **tắt toàn bộ quạt (`M106 S0` / `M107`)** trước khi probe 4× HX711 (`tri_min_hold: 8000`, `tri_max_hold: 16000`) |
+| **Độ mượt & chính xác Bed Mesh** | `speed: 350`, gia tốc cao gây rung load cell | Hạ `speed: 150` (`[bed_mesh]` 8×8 bicubic) và bọc KAMP `_BED_MESH_CALIBRATE` với `ACCEL=2000 ACCEL_TO_DECEL=1000`, tự khôi phục gia tốc sau khi đo |
+| **Auto Z-Offset kiểu Bambu Lab** | Z-offset cố định thủ công, dễ cào bàn hoặc hở lớp đầu khi đổi PLA/PETG | `START_PRINT` tự động bù Z-offset theo **vật liệu (PLA / PETG / TPU) + loại plate + nhiệt độ bàn (>89°C)**, kèm **Adaptive Purge Line** (KAMP) |
+| **Giao diện dọc 272×480 & Resizer** | Tràn viền, icon/font cố định cứng | Responsive `GUPPY_PORTRAIT`, **Live Display Resizer** (`40%–100%` icon, `8–14 px` font) lưu vào `guppyconfig.json` |
+| **Phản hồi Extruder, Fine-Tune & Mesh** | Không báo trạng thái đang chạy, phải vào web để bật tắt KAMP | Hiện trạng thái trực tiếp & khóa nút Extruder; Fine-Tune Z **3 số lẻ (`0.000mm`)**; nút chọn **Adaptive \| Full \| Skip** ngay trên màn hình Print |
 
 ---
 
-## 🛠️ Chi tiết các thay đổi đã thực hiện
+## 🔧 Chi tiết tinh chỉnh Klipper & Phần cứng (`klipper_config/`)
 
-### 1. GuppyScreen (`src_patch/` & `release/guppyscreen`)
-- **Thêm `DisplayPanel` (`src/display_panel.h`, `src/display_panel.cpp`):**
-  - Thanh trượt & nút `+/-` điều chỉnh `icon_scale` từ `40%` đến `100%` (mặc định `72%` cho ZBOLT, cấu hình hiện tại `60%`).
-  - Bộ chọn cỡ chữ `8 / 10 / 12 / 14 px` (mặc định `10 px`).
-  - Khung xem trước trực tiếp (live preview) và lưu cấu hình vào `/icon_scale`, `/font_size` trong `guppyconfig.json`.
-- **Cải tiến hiển thị & phản hồi UI:**
-  - `button_container.cpp`, `sensor_container.cpp`, `image_label.cpp`: Chuyển sang `lv_img` + đăng ký zoom icon động qua `DisplayPanel::register_icon`.
-  - `main_panel.cpp`, `setting_panel.cpp`, `homing_panel.cpp`, `printertune_panel.cpp`, `print_status_panel.cpp`, `file_panel.cpp`, `numpad.cpp`, `selector.cpp`: Tối ưu bố cục `GUPPY_PORTRAIT` (`272×480` trong `lv_drv_conf.h`) và `Makefile` với target `GUPPY_PORTRAIT` (`ASSET_DIR=material_46`).
-  - `extruder_panel.cpp`: Thêm `status_label`, `run_action()`, `update_status_label()` hiển thị tiến trình gia nhiệt/đùn/rút nhựa và khóa nút khi đang chạy.
-  - `finetune_panel.cpp`: Thêm `status_label`, `send_tuned_gcode()` báo kết quả tức thì và định dạng Z-offset 3 chữ số thập phân.
-  - `print_panel.cpp`: Thêm `lv_btnmatrix` (`Adaptive | Full | Skip`) đồng bộ với `ADAPTIVE_BED_MESH` / `FULL_BED_MESH`.
-  - `bedmesh_panel.cpp`: Thêm cờ `is_calibrating` khóa nút khi đang calibrate và kiểm tra đủ `xyz` homed trước khi bỏ qua `G28 X Y Z`.
+### 1. Motion, Input Shaper & Steppers (`klipper_config/printer.cfg`)
+- **Kinematics & Giới hạn (`[printer]`):** `corexy`, `max_velocity: 1000`, `max_accel: 100000`, `max_accel_to_decel: 5000`, `max_z_velocity: 30`, `max_z_accel: 300`, `square_corner_velocity: 5.0`.
+- **Input Shaper (`[input_shaper]` + `[accel_chip_proxy]` + `[resonance_tester]`):**
+  - Sử dụng cảm biến `lis2dw` gắn trên `nozzle_mcu` (`probe_points: 200,200,10`, `accel_per_hz: 50`).
+  - Kết quả tối ưu: `shaper_type_x: mzv` (`54.5 Hz`), `shaper_type_y: mzv` (`38.9 Hz`).
+- **TMC2209 & Bước (`[stepper_x/y/z]`, `[extruder]`):**
+  - `stepper_x` / `stepper_y`: `microsteps: 32`, `rotation_distance: 63.874` (X) / `64.024` (Y), `run_current: 2.0`, `sense_resistor: 0.150`, `stealthchop_threshold: 0`, `driver_SGTHRS: 80`.
+  - `stepper_z`: `microsteps: 32`, `rotation_distance: 3.9930`, `run_current: 0.8`, `tmc2209_stepper_z:virtual_endstop`.
+  - `extruder`: `microsteps: 16`, `rotation_distance: 6.72`, `pressure_advance: 0.04`, `run_current: 0.6`, PID (`20.145 / 1.919 / 52.881`).
+- **Load-Cell (`[prtouch_v2]` + `[hx711s]`):**
+  - 4× HX711 trên `leveling_mcu`, `noz_ex_com: 0.085`, `pa_clr_down_mm: -0.05`, `g28_wait_cool_down: true`.
+  - Cấu hình lau đầu phun mép trái: `clr_noz_start_x: -1`, `clr_noz_start_y: 50`, `clr_noz_len_x: 2`, `clr_noz_len_y: 30`, `clr_noz_quick: True`, `clr_quick_times: 10`.
+- **Bed Mesh (`[bed_mesh]` & `printer_bed_mesh_snippet.cfg`):**
+  - `speed: 150` (giảm từ `350`), `mesh_min: 5,5`, `mesh_max: 395,395`, `probe_count: 8,8`, `algorithm: bicubic`, `bicubic_tension: 1`, `fade_start: 3.0`, `fade_end: 10`.
 
-### 2. Cấu hình Klipper (`klipper_config/`)
-- `klipper_config/printer_bed_mesh_snippet.cfg`: Đặt `speed: 150` cho `[bed_mesh]` (với `probe_count: 8,8`, `algorithm: bicubic`, `bicubic_tension: 1`, `fade_start: 3.0`, `fade_end: 10`).
-- `klipper_config/Adaptive_Meshing.cfg`: Bọc macro `_BED_MESH_CALIBRATE` bằng `SET_VELOCITY_LIMIT ACCEL=2000 ACCEL_TO_DECEL=1000` để đầu dò di chuyển êm ái, sau đó tự động khôi phục `max_accel` / `max_accel_to_decel` ban đầu.
-- `klipper_config/auto_leveling.cfg`: Bộ macro hoàn chỉnh gồm `CLEAN_NOZZLE`, `AUTO_BED_LEVEL`, `AUTO_Z_OFFSET`, `RESET_Z_OFFSET`, `PRINT_START` / `START_PRINT`, `END_PRINT` và `CANCEL_PRINT` (hạ bàn an toàn 30mm thay vì hạ kịch đáy).
+### 2. KAMP Adaptive Meshing & Line Purge (`klipper_config/`)
+- `KAMP_Settings.cfg`: `verbose_enable: True`, `purge_height: 0.8`, `purge_margin: 30`, `purge_amount: 50`, `flow_rate: 12`, `smart_park_height: 10`.
+- `Adaptive_Meshing.cfg`: Bọc `_BED_MESH_CALIBRATE` bằng `SET_VELOCITY_LIMIT ACCEL=2000 ACCEL_TO_DECEL=1000` giúp đầu dò di chuyển êm ái, sau đó tự động khôi phục `max_accel` / `max_accel_to_decel` cũ.
+- `Line_Purge.cfg` & `Smart_Park.cfg`: Hỗ trợ `_SMART_PARK` và `_LINE_PURGE` sát vùng in thực tế.
+
+### 3. Quy trình tự động kiểu Bambu Lab (`klipper_config/auto_leveling.cfg`)
+- **`START_PRINT` / `PRINT_START`:**
+  1. Reset Z-offset phiên hiện tại (`_SET_GCODE_OFFSET Z=0`) mà không ghi đè `variables.cfg`.
+  2. Gia nhiệt bàn + preheat đầu phun `140°C`, retract `2.0mm`, lau sạch đầu phun ở mép trái (`NOZZLE_CLEAR`).
+  3. Tắt toàn bộ quạt (`M106 S0` / `M107`) để triệt tiêu rung động lên load cell.
+  4. `ACCURATE_G28` → chạy **Adaptive Mesh** hoặc **Full Mesh** (hoặc load `default`) → re-home Z (`ACCURATE_G28`).
+  5. Áp dụng **Auto Z-Offset**: `z_base=0.000`, `z_smooth_adj=0.030`, `z_textured_adj=0.010`, `z_high_temp_adj=-0.030` (khi bàn `>89°C`), `z_pla_adj=0.000`, `z_petg_adj=0.025`, `z_tpu_adj=0.020`.
+  6. `_SMART_PARK` → gia nhiệt in → `_LINE_PURGE` (hoặc đường purge dự phòng).
+- **`CLEAN_NOZZLE`, `AUTO_BED_LEVEL`, `AUTO_Z_OFFSET`, `RESET_Z_OFFSET`:** Bộ macro tiện ích chạy độc lập bất cứ lúc nào.
+- **`END_PRINT` & `CANCEL_PRINT`:** Retract `2mm`, hạ bàn an toàn **30mm** (thay vì hạ kịch đáy), đỗ đầu in tại `(390, 390)`, tắt quạt/nhiệt/motor.
+
+---
+
+## 🖥️ Chi tiết tùy biến GuppyScreen ZBOLT (`src_patch/` & `release/guppyscreen`)
+
+- **Thêm `DisplayPanel` (`src/display_panel.h`, `src/display_panel.cpp`):** Chỉnh `icon_scale` (`40%–100%`, mặc định `72%`, cấu hình máy `60%`) và `font_size` (`8/10/12/14 px`, mặc định `10 px`), xem trước trực tiếp và lưu vào `guppyconfig.json`.
+- **Giao diện `GUPPY_PORTRAIT` (272×480):** Cập nhật `Makefile`, `lv_drv_conf.h`, `main_panel.cpp`, `setting_panel.cpp`, `homing_panel.cpp`, `printertune_panel.cpp`, `print_status_panel.cpp`, `file_panel.cpp`, `numpad.cpp`, `selector.cpp`, `button_container.cpp`, `sensor_container.cpp`, `image_label.cpp`.
+- **Chức năng nâng cao:**
+  - `extruder_panel.cpp`: Hiển thị trạng thái trực tiếp (`Heating...`, `Extruding...`, `Loading...`, v.v.) và khóa nút khi đang chạy G-code.
+  - `finetune_panel.cpp`: Định dạng Z-offset 3 chữ số thập phân (`{:.3f}mm`), PA 2 chữ số (`{:.2f}mm/s`) và trạng thái gửi lệnh (`Ready` / `Z +0.01...` / `Z +0.01 OK` / `Failed!`).
+  - `print_panel.cpp`: Thêm `lv_btnmatrix` chọn **Adaptive | Full | Skip** đồng bộ với `ADAPTIVE_BED_MESH` / `FULL_BED_MESH`.
+  - `bedmesh_panel.cpp`: Khóa nút khi đang calibrate (`is_calibrating`) và kiểm tra đủ `xyz` homed trước khi bỏ qua `G28 X Y Z`.
 
 ---
 
@@ -59,14 +91,21 @@ ender5-max-guppy-zbolt/
 ├── release/
 │   └── guppyscreen                     # Binary MIPS đã build sẵn (5.89 MB)
 ├── klipper_config/
-│   ├── auto_leveling.cfg               # Macro Bambu-style START_PRINT, Auto Z-Offset, Clean Nozzle
-│   ├── Adaptive_Meshing.cfg            # KAMP Adaptive Meshing giới hạn gia tốc êm ái
-│   └── printer_bed_mesh_snippet.cfg    # Đoạn cấu hình [bed_mesh] cho printer.cfg
+│   ├── printer.cfg                     # Cấu hình tổng thể Ender 5 Max đã tune (Input Shaper, TMC2209, HX711, Bed Mesh)
+│   ├── auto_leveling.cfg               # Macro Bambu-style START_PRINT, Auto Z-Offset, Clean Nozzle, END/CANCEL
+│   ├── Adaptive_Meshing.cfg            # KAMP Adaptive Meshing giới hạn gia tốc êm ái (ACCEL=2000)
+│   ├── KAMP_Settings.cfg               # Tham số KAMP (purge_margin, flow_rate, smart_park_height...)
+│   ├── Line_Purge.cfg                  # Macro vẽ đường purge thích ứng
+│   ├── Smart_Park.cfg                  # Macro đỗ đầu in gần vùng in
+│   └── printer_bed_mesh_snippet.cfg    # Đoạn cấu hình [bed_mesh] riêng lẻ
 ├── src_patch/
 │   ├── guppyscreen_zbolt.patch         # Git diff toàn bộ thay đổi trên GuppyScreen
 │   ├── display_panel.h                 # Header của DisplayPanel mới
 │   └── display_panel.cpp               # Source của DisplayPanel mới
 ├── docs/
+│   ├── belts_calibration.png           # Biểu đồ đo dây đai
+│   ├── resonances_x.png                # Biểu đồ Input Shaper trục X
+│   ├── resonances_y.png                # Biểu đồ Input Shaper trục Y
 │   ├── zbolt_home.png
 │   ├── zbolt_settings.png
 │   ├── zbolt_display.png
@@ -78,11 +117,15 @@ ender5-max-guppy-zbolt/
 
 ## 🔧 Hướng dẫn cài đặt (Installation)
 
-> **Lưu ý:** Hãy sao lưu (backup) file gốc trước khi ghi đè.
+> **Lưu ý:** Luôn sao lưu (backup) các file gốc trên máy in trước khi ghi đè.
 
-### Bước 1: Cài đặt binary GuppyScreen lên máy in
-Kết nối SSH vào máy in (ví dụ `root@192.168.10.79`) và chép file `release/guppyscreen`:
+### Bước 1: Cài đặt cấu hình Klipper
+1. Đối chiếu hoặc chép `klipper_config/printer.cfg` (lưu ý giữ lại mục `#*# <--- SAVE_CONFIG --->` của riêng máy bạn ở cuối file nếu khác phần cứng).
+2. Chép `klipper_config/auto_leveling.cfg` vào `/usr/data/printer_data/config/auto_leveling.cfg`.
+3. Chép `Adaptive_Meshing.cfg`, `KAMP_Settings.cfg`, `Line_Purge.cfg`, `Smart_Park.cfg` vào `/usr/data/printer_data/config/Helper-Script/KAMP/`.
+4. Khởi động lại Klipper (`FIRMWARE_RESTART`).
 
+### Bước 2: Cài đặt binary GuppyScreen lên máy in
 ```bash
 # Trên máy in: sao lưu bản cũ và dừng guppyscreen
 cp /usr/data/guppyscreen/guppyscreen /usr/data/guppyscreen/guppyscreen.bak
@@ -96,23 +139,7 @@ chmod +x /usr/data/guppyscreen/guppyscreen
 /etc/init.d/S99guppyscreen start
 ```
 
-*(Tùy chọn)* Trong `/usr/data/guppyscreen/guppyconfig.json`, bạn có thể thiết lập sẵn:
-```json
-{
-  "display_rotate": 2,
-  "font_size": 10,
-  "icon_scale": 60
-}
-```
-
-### Bước 2: Cập nhật cấu hình Klipper
-1. Chép `klipper_config/auto_leveling.cfg` vào `/usr/data/printer_data/config/auto_leveling.cfg` (và đảm bảo `printer.cfg` có `[include auto_leveling.cfg]`).
-2. Chép `klipper_config/Adaptive_Meshing.cfg` vào `/usr/data/printer_data/config/Helper-Script/KAMP/Adaptive_Meshing.cfg`.
-3. Mở `/usr/data/printer_data/config/printer.cfg`, cập nhật mục `[bed_mesh]` theo `klipper_config/printer_bed_mesh_snippet.cfg` (chú ý `speed: 150`).
-4. Khởi động lại Klipper (`FIRMWARE_RESTART`).
-
-### Bước 3: Cấu hình Start G-code trong Slicer (OrcaSlicer / PrusaSlicer)
-Truyền đủ tham số vào `START_PRINT` để kích hoạt Auto Z-Offset theo vật liệu:
+### Bước 3: Start G-code trong Slicer (OrcaSlicer / PrusaSlicer)
 ```gcode
 START_PRINT BED_TEMP=[bed_temperature_initial_layer_single] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] FILAMENT=[filament_type]
 ```
@@ -121,25 +148,18 @@ START_PRINT BED_TEMP=[bed_temperature_initial_layer_single] EXTRUDER_TEMP=[nozzl
 
 ## 📖 Hướng dẫn sử dụng nhanh
 
-1. **Display Resizer (`Settings -> Display`):**
-   - Kéo thanh trượt hoặc bấm `-` / `+` để chỉnh kích thước icon (`40%–100%`).
-   - Chọn cỡ chữ (`8`, `10`, `12`, `14 px`). Thay đổi hiển thị ngay lập tức và tự lưu.
-2. **Extruder Status (`Extrude`):**
-   - Bấm `Load` / `Unload` / `Extrude` / `Retract` và theo dõi dòng trạng thái ngay trên panel; các nút tự khóa trong lúc chạy để tránh xung đột lệnh.
-3. **Fine-Tune Z-Offset (`Tune`):**
-   - Điều chỉnh Z-offset chính xác đến `0.001mm` khi in lớp đầu tiên; dòng trạng thái xác nhận ngay khi Klipper nhận lệnh (`Z +0.01 OK`).
-4. **Chọn Bed Mesh trước khi in (`Print`):**
-   - Chọn `Adaptive` (đo đúng vùng vật thể cần in — nhanh nhất), `Full` (đo toàn bàn 8×8) hoặc `Skip` (dùng profile `default` đã lưu).
-5. **Bambu-style Auto Z-Offset (`START_PRINT`):**
-   - Tự động nhận diện `PLA`, `PETG`, `TPU` (hoặc suy luận theo `BED_TEMP` nếu không truyền `FILAMENT`), cộng/trừ bù trừ cho Smooth PEI (`+0.030mm`), PETG (`+0.025mm`), TPU (`+0.020mm`) và bàn nhiệt độ cao >89°C (`-0.030mm`).
-6. **Smooth Bed Mesh:**
-   - Khi chạy `BED_MESH_CALIBRATE`, đầu dò tự động hạ tốc độ (`150 mm/s`) và gia tốc (`2000 mm/s²`), giúp cảm biến load cell đo ổn định và chính xác hơn.
+1. **Display Resizer (`Settings -> Display`):** Kéo thanh trượt chỉnh `icon_scale` (`40%–100%`) và chọn `font_size` (`8/10/12/14 px`); thay đổi áp dụng ngay và lưu vào `guppyconfig.json`.
+2. **Extruder Status (`Extrude`):** Theo dõi trạng thái gia nhiệt/đùn/rút nhựa trực tiếp; nút tự khóa khi đang chạy.
+3. **Fine-Tune Z-Offset (`Tune`):** Tinh chỉnh bước nhỏ đến `0.001mm` kèm xác nhận trạng thái ngay trên màn hình.
+4. **Chọn Bed Mesh (`Print`):** Chọn `Adaptive` (đo đúng vùng in), `Full` (8×8 toàn bàn) hoặc `Skip` (dùng profile `default`).
+5. **Bambu-style Auto Z-Offset (`START_PRINT`):** Tự động nhận diện `PLA`, `PETG`, `TPU` (hoặc suy luận theo `BED_TEMP`) và bù trừ Z-offset phù hợp.
+6. **Smooth Bed Mesh:** Tự động hạ tốc độ (`150 mm/s`) và gia tốc (`2000 mm/s²`) khi dò bàn để bảo vệ và tăng độ chính xác cho 4 cảm biến load cell HX711.
 
 ---
 
 ## ☕ Ủng hộ tác giả (Buy Me a Coffee)
 
-Nếu dự án này giúp chiếc **Ender 5 Max** của bạn in mượt hơn, màn hình dễ nhìn hơn và tiết kiệm thời gian căn chỉnh mỗi ngày, bạn có thể mời mình một ly cà phê để tiếp thêm động lực phát triển các bản cập nhật tiếp theo nhé!
+Nếu bộ cấu hình **Klipper Tuning & GuppyScreen ZBOLT** giúp chiếc **Ender 5 Max** của bạn in mượt hơn, chính xác hơn và tiết kiệm thời gian căn chỉnh mỗi ngày, bạn có thể mời mình một ly cà phê để tiếp thêm động lực nhé!
 
 👉 **[Buy Me a Coffee — Link ủng hộ tại đây](https://buymeacoffee.com/YOUR_USERNAME_HERE)** *(tác giả vui lòng thay link của mình vào đây)*
 
