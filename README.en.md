@@ -154,7 +154,7 @@ This section is an **optional UI add-on** (`release/guppyscreen` & `src_patch/`)
 ## 📦 Repository Structure
 
 ```text
-ender5-max-guppy-zbolt/
+ender5max_autozoffset/
 ├── klipper_config/                     # [CORE] Klipper Tuning & Auto Z-Offset configs
 │   ├── printer.cfg                     # Full tuned Ender 5 Max config (Input Shaper, TMC2209, HX711, Bed Mesh)
 │   ├── auto_leveling.cfg               # Bambu-style START_PRINT, Auto Z-Offset, Clean Nozzle, END/CANCEL
@@ -192,14 +192,14 @@ ender5-max-guppy-zbolt/
 
 ## 🤖 Quick Setup with an AI Agent
 
-If you use an AI Coding Agent (**Antigravity**, **Cursor**, **Claude Code**, etc.), replace `<your-username>`, `<PRINTER_IP>`, and `<ROOT_PASSWORD>` in the prompt below and paste it to your agent.
+If you use an AI Coding Agent (**Antigravity**, **Cursor**, **Claude Code**, etc.), replace `<PRINTER_IP>` and `<ROOT_PASSWORD>` in the prompt below and paste it to your agent.
 
 > [!IMPORTANT]
 > **Remember to provide the `root` username and password to your AI Agent:**
 > To find the `root` password on your stock Creality printer screen, go to **Settings → Expert Mode → Root Account** (accept/wait for the disclaimer countdown to reveal the `root` password).
 
 ```text
-Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, then deploy it to my Ender 5 Max via SSH/SCP:
+Clone and read https://github.com/vinhle158/ender5max_autozoffset.git, then deploy it to my Ender 5 Max via SSH/SCP:
 - Printer SSH: root@<PRINTER_IP>
 - Root user: root
 - Root password: <ROOT_PASSWORD>

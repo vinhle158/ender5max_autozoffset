@@ -154,7 +154,7 @@ Phần này là **giao diện bổ sung tùy chọn** (`release/guppyscreen` & `
 ## 📦 Cấu trúc thư mục
 
 ```text
-ender5-max-guppy-zbolt/
+ender5max_autozoffset/
 ├── klipper_config/                     # [CORE] Cấu hình Klipper Tuning & Auto Z-Offset
 │   ├── printer.cfg                     # Cấu hình tổng thể Ender 5 Max đã tune (Input Shaper, TMC2209, HX711, Bed Mesh)
 │   ├── auto_leveling.cfg               # Macro Bambu-style START_PRINT, Auto Z-Offset, Clean Nozzle, END/CANCEL
@@ -192,14 +192,14 @@ ender5-max-guppy-zbolt/
 
 ## 🤖 Cài đặt nhanh bằng AI Agent
 
-Nếu bạn sử dụng AI Coding Agent (như **Antigravity**, **Cursor**, **Claude Code**, v.v.), bạn có thể sao chép đoạn prompt dưới đây, thay `<your-username>`, `<PRINTER_IP>` và `<ROOT_PASSWORD>` bằng thông tin máy của bạn rồi gửi cho Agent thực thi tự động.
+Nếu bạn sử dụng AI Coding Agent (như **Antigravity**, **Cursor**, **Claude Code**, v.v.), bạn có thể sao chép đoạn prompt dưới đây, thay `<PRINTER_IP>` và `<ROOT_PASSWORD>` bằng thông tin máy của bạn rồi gửi cho Agent thực thi tự động.
 
 > [!IMPORTANT]
 > **Nhớ cung cấp tài khoản `root` (username & password) cho AI Agent:**
 > Để lấy mật khẩu `root` trên màn hình gốc Creality của máy in, vào **Settings (Cài đặt) → Expert Mode (Chế độ chuyên gia) → Root Account** (đồng ý/chờ hết thời gian cảnh báo miễn trừ trách nhiệm để hiện mật khẩu `root`).
 
 ```text
-Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, then deploy it to my Ender 5 Max via SSH/SCP:
+Clone and read https://github.com/vinhle158/ender5max_autozoffset.git, then deploy it to my Ender 5 Max via SSH/SCP:
 - Printer SSH: root@<PRINTER_IP>
 - Root user: root
 - Root password: <ROOT_PASSWORD>
