@@ -20,6 +20,11 @@ Dự án tập trung giải quyết đồng thời hai phần cốt lõi:
 | :---: | :---: | :---: | :---: |
 | ![Home](docs/zbolt_home.png) | ![Settings](docs/zbolt_settings.png) | ![Display Resizer](docs/zbolt_display.png) | ![Home Resized](docs/zbolt_home_resized.png) |
 
+### Ảnh chụp thực tế trên máy in
+| Home khi đang in | Print Status (`0.03 mm` Z-Offset) | Extruder Status (`Ready 210°C`) | Lớp đầu tiên thực tế (PLA) |
+| :---: | :---: | :---: | :---: |
+| ![Real Home Printing](docs/real_home_printing.jpg) | ![Real Print Status](docs/real_print_status.jpg) | ![Real Extruder Status](docs/real_extruder_status.jpg) | ![Real First Layer](docs/real_first_layer_print.jpg) |
+
 ---
 
 ## 🚀 Thành tựu & So sánh với bản Stock Creality
@@ -98,6 +103,9 @@ Cơ chế **Auto Adjust Z-Offset** trong `START_PRINT` (và alias `PRINT_START`)
 
 - **Các macro tiện ích đi kèm:** `CLEAN_NOZZLE`, `AUTO_BED_LEVEL`, `AUTO_Z_OFFSET`, `RESET_Z_OFFSET`, `END_PRINT` & `CANCEL_PRINT` (retract `2mm`, hạ bàn an toàn **30mm** thay vì hạ kịch đáy, đỗ đầu in tại `(390, 390)`, tắt quạt/nhiệt/motor).
 
+![Fluidd Auto Z-Offset 0.030mm](docs/fluidd_printing_zoffset.png)
+*Minh họa thực tế trên Fluidd: `Z Offset 0.030mm` tự động áp dụng cho PLA trên Smooth PEI, biểu đồ PID `210°C` / `60°C` phẳng ổn định.*
+
 ---
 
 ## 🖥️ Chi tiết tùy biến GuppyScreen ZBOLT (`src_patch/` & `release/guppyscreen`)
@@ -134,6 +142,11 @@ ender5-max-guppy-zbolt/
 │   ├── belts_calibration.png           # Biểu đồ đo dây đai
 │   ├── resonances_x.png                # Biểu đồ Input Shaper trục X
 │   ├── resonances_y.png                # Biểu đồ Input Shaper trục Y
+│   ├── fluidd_printing_zoffset.png     # Fluidd đang in với Auto Z-Offset 0.030mm
+│   ├── real_home_printing.jpg          # Ảnh chụp thực tế màn hình Home khi đang in
+│   ├── real_print_status.jpg           # Ảnh chụp thực tế màn hình Print Status
+│   ├── real_extruder_status.jpg        # Ảnh chụp thực tế màn hình Extruder Status
+│   ├── real_first_layer_print.jpg      # Ảnh chụp thực tế chất lượng lớp đầu tiên
 │   ├── zbolt_home.png
 │   ├── zbolt_settings.png
 │   ├── zbolt_display.png
