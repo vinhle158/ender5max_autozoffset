@@ -1,0 +1,18 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Temp / Logs
+*.log
+*.tmp
+*.bak
+
+# Secrets / Keys
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.env

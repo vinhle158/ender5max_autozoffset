@@ -1,0 +1,1466 @@
+﻿diff --git a/Makefile b/Makefile
+index 44f9ab6..212ccff 100644
+--- a/Makefile
++++ b/Makefile
+@@ -23,7 +23,11 @@ WARNINGS		:= -Wall -Wextra -Wno-unused-function -Wno-error=strict-prototypes -Wp
+ 					-Wno-missing-field-initializers -Wtype-limits -Wsizeof-pointer-memaccess -Wno-format-nonliteral -Wpointer-arith -Wno-cast-qual \
+ 					-Wunreachable-code -Wno-switch-default -Wreturn-type -Wmultichar -Wformat-security -Wno-sign-compare
+ CFLAGS 			?= -O3 -g0 -MD -MP -I$(LVGL_DIR)/ $(WARNINGS) 
++ifdef CROSS_COMPILE
+ LDFLAGS 		?= -static -lm -Llibhv/lib -Lspdlog/build -l:libhv.a -latomic -lpthread -Lwpa_supplicant/wpa_supplicant/ -l:libwpa_client.a -lstdc++fs -l:libspdlog.a
++else
++LDFLAGS 		?= -lm -Llibhv/lib -Lspdlog/build -l:libhv.a -latomic -lpthread -Lwpa_supplicant/wpa_supplicant/ -l:libwpa_client.a -lstdc++fs -l:libspdlog.a
++endif
+ BIN 			= guppyscreen
+ BUILD_DIR 		= ./build
+ BUILD_OBJ_DIR 	= $(BUILD_DIR)/obj
+@@ -48,6 +52,11 @@ ASSET_DIR		= material_46
+ DEFINES			+= -D GUPPY_SMALL_SCREEN
+ endif
+ 
++ifdef GUPPY_PORTRAIT
++ASSET_DIR		= material_46
++DEFINES			+= -D GUPPY_SMALL_SCREEN -D GUPPY_PORTRAIT
++endif
++
+ 
+ ifdef GUPPY_ROTATE
+ DEFINES			+= -D GUPPY_ROTATE
+diff --git a/lv_drivers b/lv_drivers
+--- a/lv_drivers
++++ b/lv_drivers
+@@ -1 +1 @@
+-Subproject commit 71830257710f430b6d8d1c324f89f2eab52488f1
++Subproject commit 71830257710f430b6d8d1c324f89f2eab52488f1-dirty
+diff --git a/lv_drv_conf.h b/lv_drv_conf.h
+index 87bb7fd..f954a90 100644
+--- a/lv_drv_conf.h
++++ b/lv_drv_conf.h
+@@ -585,7 +585,10 @@
+ #endif
+ 
+ #if USE_SDL || USE_SDL_GPU
+-    #ifdef GUPPY_SMALL_SCREEN
++    #ifdef GUPPY_PORTRAIT
++      #  define SDL_HOR_RES     272
++      #  define SDL_VER_RES     480
++    #elif defined(GUPPY_SMALL_SCREEN)
+       #  define SDL_HOR_RES     480
+       #  define SDL_VER_RES     272
+     #else
+diff --git a/spdlog b/spdlog
+--- a/spdlog
++++ b/spdlog
+@@ -1 +1 @@
+-Subproject commit ddce42155e67589a8b1534c4935242f759c07646
++Subproject commit ddce42155e67589a8b1534c4935242f759c07646-dirty
+diff --git a/src/bedmesh_panel.cpp b/src/bedmesh_panel.cpp
+index c10bf3c..4a8aa2e 100644
+--- a/src/bedmesh_panel.cpp
++++ b/src/bedmesh_panel.cpp
+@@ -47,6 +47,33 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
+   lv_obj_set_flex_align(top_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+   lv_obj_set_width(top_cont, LV_PCT(100));
+   lv_obj_clear_flag(top_cont, LV_OBJ_FLAG_SCROLLABLE);
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_flex_flow(top_cont, LV_FLEX_FLOW_COLUMN);
++  lv_obj_set_style_text_font(mesh_table, &lv_font_montserrat_8, LV_STATE_DEFAULT);
++
++  lv_obj_set_size(profile_cont, LV_PCT(96), 160);
++  lv_obj_set_style_pad_all(profile_cont, 0, 0);
++  lv_obj_set_style_border_width(profile_cont, 0, 0);
++  lv_obj_clear_flag(profile_cont, LV_OBJ_FLAG_SCROLLABLE);
++  lv_obj_set_flex_flow(profile_cont, LV_FLEX_FLOW_COLUMN);
++
++  lv_table_set_col_width(profile_table, 0, 160);
++  lv_table_set_col_width(profile_table, 1, 45);
++  lv_table_set_col_width(profile_table, 2, 45);
++  lv_obj_set_height(profile_table, 90);
++
++  lv_table_set_col_width(profile_info, 0, 140);
++  lv_table_set_col_width(profile_info, 1, 110);
++  lv_obj_set_height(profile_info, 65);
++  lv_obj_set_style_pad_top(profile_info, 3, LV_PART_ITEMS | LV_STATE_DEFAULT);
++  lv_obj_set_style_pad_bottom(profile_info, 3, LV_PART_ITEMS | LV_STATE_DEFAULT);
++  lv_obj_set_style_border_side(profile_info, LV_BORDER_SIDE_BOTTOM, 0);
++
++  lv_obj_set_width(controls_cont, LV_PCT(100));
++  lv_obj_set_flex_align(controls_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
++  lv_obj_set_flex_flow(controls_cont, LV_FLEX_FLOW_ROW_WRAP);
++  lv_obj_clear_flag(controls_cont, LV_OBJ_FLAG_SCROLLABLE);
++#else
+   lv_obj_set_flex_flow(top_cont, LV_FLEX_FLOW_ROW);
+ 
+   auto screen_width = lv_disp_get_physical_hor_res(NULL);
+@@ -83,6 +110,7 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
+   lv_obj_set_flex_align(controls_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
+   lv_obj_set_flex_flow(controls_cont, LV_FLEX_FLOW_ROW);
+   lv_obj_clear_flag(controls_cont, LV_OBJ_FLAG_SCROLLABLE);
++#endif
+  
+   lv_obj_add_event_cb(mesh_table, &BedMeshPanel::_mesh_draw_cb, LV_EVENT_DRAW_PART_BEGIN, this);
+   lv_obj_add_event_cb(profile_table, &BedMeshPanel::_handle_profile_action, LV_EVENT_VALUE_CHANGED, this);
+@@ -327,15 +355,48 @@ void BedMeshPanel::handle_callback(lv_event_t *event) {
+     
+   } else if (btn == calibrate_btn.get_container()) {
+     spdlog::trace("mesh calibrate pressed");
++    if (is_calibrating) {
++      spdlog::debug("mesh calibrate already in progress, ignoring");
++      return;
++    }
++
++    is_calibrating = true;
++    calibrate_btn.disable();
++    save_btn.disable();
++    clear_btn.disable();
++
++    std::string script = "G28 X Y Z\nBED_MESH_CALIBRATE";
+     auto v = State::get_instance()
+       ->get_data("/printer_state/toolhead/homed_axes"_json_pointer);
+     if (!v.is_null()) {
+-      if (v.template get<std::string>() == "xy") {
+-	ws.gcode_script("BED_MESH_CALIBRATE");
+-	return;
++      std::string homed = v.template get<std::string>();
++      if (homed.find('x') != std::string::npos &&
++          homed.find('y') != std::string::npos &&
++          homed.find('z') != std::string::npos) {
++        script = "BED_MESH_CALIBRATE";
++      }
++    }
++
++    int ret = ws.send_jsonrpc("printer.gcode.script", {{ "script", script }},
++      [this](json &j) {
++        spdlog::debug("mesh calibrate finished: {}", j.dump());
++        std::lock_guard<std::mutex> lock(lv_lock);
++        is_calibrating = false;
++        calibrate_btn.enable();
++        clear_btn.enable();
++        if (active_profile.length() > 0) {
++          save_btn.enable();
++        }
++      });
++    if (ret < 0) {
++      spdlog::error("failed to send mesh calibrate script, ret={}", ret);
++      is_calibrating = false;
++      calibrate_btn.enable();
++      clear_btn.enable();
++      if (active_profile.length() > 0) {
++        save_btn.enable();
+       }
+     }
+-    ws.gcode_script("G28 X Y Z\nBED_MESH_CALIBRATE");
+ 
+   } else if (btn == back_btn.get_container()) {
+     spdlog::trace("back button pressed");
+diff --git a/src/bedmesh_panel.h b/src/bedmesh_panel.h
+index 23b2d04..3268689 100644
+--- a/src/bedmesh_panel.h
++++ b/src/bedmesh_panel.h
+@@ -75,6 +75,7 @@ class BedMeshPanel : public NotifyConsumer {
+   lv_obj_t *kb;
+   std::string active_profile;
+   std::vector<std::vector<double>> mesh;
++  bool is_calibrating = false;
+ };
+ 
+ #endif // __BEDMESH_PANEL_H__
+diff --git a/src/button_container.cpp b/src/button_container.cpp
+index 8640456..0ff37a7 100644
+--- a/src/button_container.cpp
++++ b/src/button_container.cpp
+@@ -1,4 +1,6 @@
+ #include "button_container.h"
++#include "display_panel.h"
++#include "guppyscreen.h"
+ #include "config.h"
+ #include "spdlog/spdlog.h"
+ 
+@@ -10,20 +12,26 @@ ButtonContainer::ButtonContainer(lv_obj_t *parent,
+ 				 const std::string &prompt,
+ 				 const std::function<void()> &pcb)
+   : btn_cont(lv_obj_create(parent))
+-  , btn(lv_imgbtn_create(btn_cont))
++  , btn(lv_img_create(btn_cont))
+   , label(lv_label_create(btn_cont))
+   , prompt_text(prompt)
+   , prompt_callback(pcb)
+ {
+   lv_obj_set_style_pad_all(btn_cont, 0, 0);
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_size(btn_cont, 84, LV_SIZE_CONTENT);
++#elif defined(GUPPY_SMALL_SCREEN)
++  lv_obj_set_size(btn_cont, 84, LV_SIZE_CONTENT);
++#else
+   auto width_scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
+   lv_obj_set_size(btn_cont, 150 * width_scale, LV_SIZE_CONTENT);
++#endif
+ 
+   lv_obj_clear_flag(btn_cont, LV_OBJ_FLAG_SCROLLABLE);
+-  // lv_obj_add_style(btn_cont, &style, LV_PART_MAIN);
+-  lv_imgbtn_set_src(btn, LV_IMGBTN_STATE_RELEASED, NULL, btn_img, NULL);
+-  lv_obj_set_width(btn, LV_SIZE_CONTENT);
+-  // lv_obj_align(btn, LV_ALIGN_CENTER, 0, 0);
++  lv_img_set_src(btn, btn_img);
++  DisplayPanel::register_icon(btn);
++  lv_obj_add_style(btn, &GuppyScreen::style_imgbtn_pressed, LV_STATE_PRESSED);
++  lv_obj_add_style(btn, &GuppyScreen::style_imgbtn_disabled, LV_STATE_DISABLED);
+   lv_obj_align(btn, LV_ALIGN_TOP_MID, 0, 0);
+ 
+   lv_obj_add_flag(btn, LV_OBJ_FLAG_EVENT_BUBBLE);
+@@ -66,6 +74,7 @@ ButtonContainer::ButtonContainer(lv_obj_t *parent,
+ }
+ 
+ ButtonContainer::~ButtonContainer() {
++  DisplayPanel::unregister_icon(btn);
+ }
+ 
+ lv_obj_t *ButtonContainer::get_container() {
+@@ -94,15 +103,15 @@ void ButtonContainer::hide() {
+ }
+ 
+ void ButtonContainer::set_image(const void *img) {
+-  lv_imgbtn_set_src(btn, LV_IMGBTN_STATE_RELEASED, NULL, img, NULL);
++  lv_img_set_src(btn, img);
+ }
+ 
+ void ButtonContainer::handle_callback(lv_event_t *e) {
+   const lv_event_code_t code = lv_event_get_code(e);
+   if (code == LV_EVENT_PRESSED) {
+-    lv_imgbtn_set_state(btn, LV_IMGBTN_STATE_PRESSED);
++    lv_obj_add_state(btn, LV_STATE_PRESSED);
+   } else if (code == LV_EVENT_RELEASED) {
+-    lv_imgbtn_set_state(btn, LV_IMGBTN_STATE_RELEASED);
++    lv_obj_clear_state(btn, LV_STATE_PRESSED);
+   }
+ }
+ 
+diff --git a/src/extruder_panel.cpp b/src/extruder_panel.cpp
+index 999fed4..51ecf42 100644
+--- a/src/extruder_panel.cpp
++++ b/src/extruder_panel.cpp
+@@ -39,9 +39,12 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
+   , extrude_btn(rightside_btns_cont, &extrude_img, "Extrude", &ExtruderPanel::_handle_callback, this)
+   , retract_btn(rightside_btns_cont, &retract_img, "Retract", &ExtruderPanel::_handle_callback, this)
+   , back_btn(rightside_btns_cont, &back, "Back", &ExtruderPanel::_handle_callback, this)
++  , status_label(lv_label_create(panel_cont))
+   , load_filament_macro("LOAD_FILAMENT")
+   , unload_filament_macro("UNLOAD_FILAMENT")
+   , cooldown_macro("SET_HEATER_TEMPERATURE HEATER=extruder TARGET=0")
++  , current_temp(0)
++  , target_temp(0)
+ {
+   Config *conf = Config::get_instance();
+   auto df = conf->get_json("/default_printer");
+@@ -65,8 +68,36 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
+   lv_obj_move_background(panel_cont);
+   lv_obj_clear_flag(panel_cont, LV_OBJ_FLAG_SCROLLABLE);  
+   lv_obj_set_size(panel_cont, LV_PCT(100), LV_PCT(100));
+-  lv_obj_set_style_pad_all(panel_cont, 0, 0);
++  lv_obj_set_style_pad_all(panel_cont, 4, 0);
+ 
++  spoolman_btn.disable();
++
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_size(leftside_btns_cont, LV_PCT(100), LV_SIZE_CONTENT);
++  lv_obj_set_style_pad_all(leftside_btns_cont, 0, 0);
++  lv_obj_set_flex_flow(leftside_btns_cont, LV_FLEX_FLOW_ROW);
++  lv_obj_set_flex_align(leftside_btns_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
++  lv_obj_clear_flag(leftside_btns_cont, LV_OBJ_FLAG_SCROLLABLE);
++
++  lv_obj_set_size(rightside_btns_cont, LV_PCT(100), LV_SIZE_CONTENT);
++  lv_obj_set_style_pad_all(rightside_btns_cont, 0, 0);
++  lv_obj_set_flex_flow(rightside_btns_cont, LV_FLEX_FLOW_ROW_WRAP);
++  lv_obj_set_flex_align(rightside_btns_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
++  lv_obj_clear_flag(rightside_btns_cont, LV_OBJ_FLAG_SCROLLABLE);
++
++  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT,
++    LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++  lv_obj_set_grid_dsc_array(panel_cont, grid_main_col_dsc, grid_main_row_dsc);
++  lv_obj_set_style_pad_row(panel_cont, 4, 0);
++
++  lv_obj_set_grid_cell(extruder_temp.get_sensor(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(speed_selector.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++  lv_obj_set_grid_cell(length_selector.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++  lv_obj_set_grid_cell(temp_selector.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++  lv_obj_set_grid_cell(leftside_btns_cont, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 4, 1);
++  lv_obj_set_grid_cell(rightside_btns_cont, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 5, 1);
++#else
+   lv_obj_set_size(rightside_btns_cont, LV_PCT(20), LV_PCT(100));  
+   lv_obj_set_flex_flow(rightside_btns_cont, LV_FLEX_FLOW_COLUMN);
+   lv_obj_set_flex_align(rightside_btns_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+@@ -77,8 +108,6 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
+   lv_obj_set_flex_flow(leftside_btns_cont, LV_FLEX_FLOW_COLUMN);
+   lv_obj_set_flex_align(leftside_btns_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+   lv_obj_clear_flag(leftside_btns_cont, LV_OBJ_FLAG_SCROLLABLE);
+-  
+-  spoolman_btn.disable();  
+ 
+   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(3), LV_GRID_FR(6), LV_GRID_FR(6), LV_GRID_FR(6),
+     LV_GRID_TEMPLATE_LAST};
+@@ -88,33 +117,29 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
+   
+   lv_obj_set_grid_dsc_array(panel_cont, grid_main_col_dsc, grid_main_row_dsc);
+   lv_obj_add_flag(extruder_temp.get_sensor(), LV_OBJ_FLAG_FLOATING);
++#ifdef GUPPY_SMALL_SCREEN
++  lv_obj_set_width(extruder_temp.get_sensor(), 200);
++  lv_obj_align(extruder_temp.get_sensor(), LV_ALIGN_TOP_LEFT, 4, 0);
++  lv_obj_add_flag(status_label, LV_OBJ_FLAG_FLOATING);
++  lv_obj_set_width(status_label, 166);
++  lv_obj_align(status_label, LV_ALIGN_TOP_LEFT, 210, 8);
++#else
+   lv_obj_align(extruder_temp.get_sensor(), LV_ALIGN_TOP_LEFT, 50, 0);
+-
+-  // lv_obj_set_size(extruder_temp.get_sensor(), 350, 60);
+-  // col 0
+-  // lv_obj_set_grid_cell(spoolman_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 0, 2);
+-  // lv_obj_set_grid_cell(load_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 2);
+-  // lv_obj_set_grid_cell(unload_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 2, 2);
+-  // lv_obj_set_grid_cell(cooldown_btn.get_container(), LV_GRID_ALIGN_END, 0, 1, LV_GRID_ALIGN_END, 2, 2);
++  lv_obj_add_flag(status_label, LV_OBJ_FLAG_FLOATING);
++  lv_obj_set_width(status_label, 220);
++  lv_obj_align(status_label, LV_ALIGN_TOP_MID, 60, 12);
++#endif
++  lv_label_set_long_mode(status_label, LV_LABEL_LONG_DOT);
++  lv_obj_set_style_text_align(status_label, LV_TEXT_ALIGN_CENTER, 0);
++  lv_label_set_text(status_label, "Ready");
++  lv_obj_set_style_text_color(status_label, lv_color_hex(0x9E9E9E), 0);
+ 
+   lv_obj_set_grid_cell(leftside_btns_cont, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 1, 3);
+-  
+-  // col 1
+-  // lv_obj_set_grid_cell(extruder_temp.get_sensor(), LV_GRID_ALIGN_CENTER, 0, 2, LV_GRID_ALIGN_CENTER, 0, 1);
+   lv_obj_set_grid_cell(speed_selector.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 1, 1);
+   lv_obj_set_grid_cell(length_selector.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 2, 1);
+   lv_obj_set_grid_cell(temp_selector.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 3, 1);
+-  
+-  // col 2
+-  // lv_obj_set_grid_cell(spoolman_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 0, 2);
+-  // lv_obj_set_grid_cell(retract_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_END, 0, 2);
+-  // lv_obj_set_grid_cell(extrude_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 2, 2);
+-  // lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_END, 2, 1, LV_GRID_ALIGN_END, 2, 2);
+-
+   lv_obj_set_grid_cell(rightside_btns_cont, LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 0, 4);
+-  // lv_obj_set_grid_cell(retract_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_END, 0, 2);
+-  // lv_obj_set_grid_cell(extrude_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 2, 2);
+-  // lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_END, 2, 1, LV_GRID_ALIGN_END, 2, 2);
++#endif
+   
+ 
+   ws.register_notify_update(this);    
+@@ -135,18 +160,72 @@ void ExtruderPanel::enable_spoolman() {
+   spoolman_btn.enable();
+ }
+ 
++void ExtruderPanel::update_status_label() {
++  if (!active_action.empty()) {
++    if (target_temp > 0 && current_temp < target_temp - 2) {
++      lv_label_set_text_fmt(status_label, "%s... %d/%d C", active_action.c_str(), current_temp, target_temp);
++      lv_obj_set_style_text_color(status_label, lv_color_hex(0xFFA726), 0);
++    } else {
++      lv_label_set_text_fmt(status_label, "%s...", active_action.c_str());
++      lv_obj_set_style_text_color(status_label, lv_color_hex(0x29B6F6), 0);
++    }
++    return;
++  }
++
++  if (target_temp > 0 && current_temp < target_temp - 2) {
++    lv_label_set_text_fmt(status_label, "Heating: %d/%d C", current_temp, target_temp);
++    lv_obj_set_style_text_color(status_label, lv_color_hex(0xFFA726), 0);
++  } else if (target_temp > 0) {
++    lv_label_set_text_fmt(status_label, "Ready (%d C)", current_temp);
++    lv_obj_set_style_text_color(status_label, lv_color_hex(0x66BB6A), 0);
++  }
++}
++
++void ExtruderPanel::run_action(const std::string &action_name, const std::string &gcode) {
++  active_action = action_name;
++  load_btn.disable();
++  unload_btn.disable();
++  extrude_btn.disable();
++  retract_btn.disable();
++  update_status_label();
++
++  ws.send_jsonrpc("printer.gcode.script", {{"script", gcode}}, [this, action_name](json &resp) {
++    std::lock_guard<std::mutex> lock(lv_lock);
++    active_action.clear();
++    load_btn.enable();
++    unload_btn.enable();
++    extrude_btn.enable();
++    retract_btn.enable();
++
++    if (resp.contains("error")) {
++      lv_label_set_text_fmt(status_label, "%s failed!", action_name.c_str());
++      lv_obj_set_style_text_color(status_label, lv_color_hex(0xEF5350), 0);
++    } else {
++      lv_label_set_text_fmt(status_label, "%s done", action_name.c_str());
++      lv_obj_set_style_text_color(status_label, lv_color_hex(0x66BB6A), 0);
++    }
++  });
++}
++
+ void ExtruderPanel::consume(json& j) {
+   std::lock_guard<std::mutex> lock(lv_lock);
++  bool updated = false;
+   auto target_value = j["/params/0/extruder/target"_json_pointer];
+   if (!target_value.is_null()) {
+-    int target = target_value.template get<int>();
+-    extruder_temp.update_target(target);
++    target_temp = target_value.template get<int>();
++    extruder_temp.update_target(target_temp);
++    updated = true;
+   }
+   
+   auto temp_value = j["/params/0/extruder/temperature"_json_pointer];
+   if (!temp_value.is_null()) {   
+-    int value = temp_value.template get<int>();
+-    extruder_temp.update_value(value);
++    current_temp = temp_value.template get<int>();
++    extruder_temp.update_value(current_temp);
++    updated = true;
++  }
++
++  if (updated) {
++    update_status_label();
+   }
+ }
+ 
+@@ -188,7 +267,7 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
+ 						   length_selector.get_selected_idx());
+       const char *speed = lv_btnmatrix_get_btn_text(speed_selector.get_selector(),
+ 						    speed_selector.get_selected_idx());
+-      ws.gcode_script(fmt::format("M109 S{}\nM83\nG1 E{} F{}", temp, len, std::stoi(speed) * 60));
++      run_action("Extruding", fmt::format("M109 S{}\nM83\nG1 E{} F{}", temp, len, std::stoi(speed) * 60));
+     }
+ 
+     if (btn == retract_btn.get_container()) {
+@@ -198,16 +277,16 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
+ 						   length_selector.get_selected_idx());
+       const char *speed = lv_btnmatrix_get_btn_text(speed_selector.get_selector(),
+ 						    speed_selector.get_selected_idx());
+-      ws.gcode_script(fmt::format("M109 S{}\nM83\nG1 E-{} F{}", temp, len, std::stoi(speed) * 60));
++      run_action("Retracting", fmt::format("M109 S{}\nM83\nG1 E-{} F{}", temp, len, std::stoi(speed) * 60));
+     }
+ 
+     if (btn == unload_btn.get_container()) {
+       if (unload_filament_macro == "_GUPPY_QUIT_MATERIAL") {
+         const char *temp = lv_btnmatrix_get_btn_text(temp_selector.get_selector(),
+                                                      temp_selector.get_selected_idx());
+-        ws.gcode_script(fmt::format("{} EXTRUDER_TEMP={}", unload_filament_macro, temp));
++        run_action("Unloading", fmt::format("{} EXTRUDER_TEMP={}", unload_filament_macro, temp));
+       } else {
+-        ws.gcode_script(unload_filament_macro);
++        run_action("Unloading", unload_filament_macro);
+       }
+     }
+ 
+@@ -217,14 +296,14 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
+                                                      temp_selector.get_selected_idx());
+         const char *len = lv_btnmatrix_get_btn_text(length_selector.get_selector(),
+                                                     length_selector.get_selected_idx());
+-        ws.gcode_script(fmt::format("{} EXTRUDER_TEMP={} EXTRUDE_LEN={}", load_filament_macro, temp, len));
++        run_action("Loading", fmt::format("{} EXTRUDER_TEMP={} EXTRUDE_LEN={}", load_filament_macro, temp, len));
+       } else {
+-        ws.gcode_script(load_filament_macro);
++        run_action("Loading", load_filament_macro);
+       }
+     }
+ 
+     if (btn == cooldown_btn.get_container()) {
+-      ws.gcode_script(cooldown_macro);
++      run_action("Cooling", cooldown_macro);
+     }
+ 
+     if (btn == spoolman_btn.get_container()) {
+diff --git a/src/extruder_panel.h b/src/extruder_panel.h
+index 7e5e2b3..989f03a 100644
+--- a/src/extruder_panel.h
++++ b/src/extruder_panel.h
+@@ -42,9 +42,16 @@ class ExtruderPanel : public NotifyConsumer {
+   ButtonContainer extrude_btn;
+   ButtonContainer retract_btn;
+   ButtonContainer back_btn;
++  lv_obj_t *status_label;
+   std::string load_filament_macro;
+   std::string unload_filament_macro;
+   std::string cooldown_macro;
++  std::string active_action;
++  int current_temp;
++  int target_temp;
++
++  void update_status_label();
++  void run_action(const std::string &action_name, const std::string &gcode);
+ };
+ 
+ #endif // __EXTRUDER_PANEL_H__
+diff --git a/src/file_panel.cpp b/src/file_panel.cpp
+index 089f1e9..6c3711b 100644
+--- a/src/file_panel.cpp
++++ b/src/file_panel.cpp
+@@ -75,8 +75,13 @@ void FilePanel::refresh_view(json &j, const std::string &gcode_path) {
+   std::string fullpath = thumb_detail.first;    
+   if (fullpath.length() > 0) {
+     lv_label_set_text(detail_label, detail.c_str());
++#ifdef GUPPY_PORTRAIT
++    auto screen_width = 272;
++    uint32_t normalized_thumb_scale = ((0.30 * (double)screen_width) / (double)thumb_detail.second) * 256;
++#else
+     auto screen_width = lv_disp_get_physical_hor_res(NULL);
+     uint32_t normalized_thumb_scale = ((0.29 * (double)screen_width) / (double)thumb_detail.second) * 256;
++#endif
+     lv_img_set_src(thumbnail, ("A:" + fullpath).c_str());
+     lv_img_set_zoom(thumbnail, normalized_thumb_scale);
+   } else {
+diff --git a/src/finetune_panel.cpp b/src/finetune_panel.cpp
+index f00c5cd..bc57db4 100644
+--- a/src/finetune_panel.cpp
++++ b/src/finetune_panel.cpp
+@@ -39,22 +39,31 @@ FineTunePanel::FineTunePanel(KWebSocketClient &websocket_client, std::mutex &l)
+ 		     {"0.01", "0.05", "0.10", ""}, 0, 30, 15, &FineTunePanel::_handle_callback, this)
+   , multipler_selector(panel_cont, "Multipler Step (%)",
+ 		       {"1", "5", "10", "25", ""}, 0, 40, 15, &FineTunePanel::_handle_callback, this)
+-  , z_offset(values_cont, &home_z, 150, 100, 15, "0.0 mm")
+-  , pa(values_cont, &pa_plus_img, 150, 100, 15, "0.0 mm/s")
+-  , speed_factor(values_cont, &speed_up_img, 150, 100, 15 ,"100%")
+-  , flow_factor(values_cont, &flow_up_img, 150, 100, 15, "100%")
++  , z_offset(values_cont, &home_z, 150, 100, 16, "0.000mm")
++  , pa(values_cont, &pa_plus_img, 150, 100, 16, "0.00mm/s")
++  , speed_factor(values_cont, &speed_up_img, 150, 100, 16, "100%")
++  , flow_factor(values_cont, &flow_up_img, 150, 100, 16, "100%")
++  , status_label(lv_label_create(values_cont))
+ {
+   lv_obj_move_background(panel_cont);
+   
+   lv_obj_set_size(panel_cont, LV_PCT(100), LV_PCT(100));
++  lv_obj_set_style_pad_all(panel_cont, 2, 0);
+   lv_obj_clear_flag(panel_cont, LV_OBJ_FLAG_SCROLLABLE);
+ 
+-  lv_obj_set_size(values_cont, LV_PCT(20), LV_PCT(80));
++  lv_obj_set_size(values_cont, LV_PCT(21), LV_PCT(76));
+   lv_obj_clear_flag(values_cont, LV_OBJ_FLAG_SCROLLABLE);
+-  lv_obj_set_style_pad_all(values_cont, 0, 0);
++  lv_obj_set_style_pad_all(values_cont, 2, 0);
++  lv_obj_set_style_pad_row(values_cont, 3, 0);
+   lv_obj_set_flex_flow(values_cont, LV_FLEX_FLOW_COLUMN);
+   lv_obj_set_flex_align(values_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+ 
++  lv_obj_set_width(status_label, LV_PCT(100));
++  lv_label_set_long_mode(status_label, LV_LABEL_LONG_DOT);
++  lv_obj_set_style_text_align(status_label, LV_TEXT_ALIGN_CENTER, 0);
++  lv_label_set_text(status_label, "Ready");
++  lv_obj_set_style_text_color(status_label, lv_color_hex(0x9E9E9E), 0);
++
+   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
+     LV_GRID_TEMPLATE_LAST};
+   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
+@@ -103,13 +112,13 @@ void FineTunePanel::foreground() {
+   auto v = State::get_instance()->get_data(
+ 		"/printer_state/gcode_move/homing_origin/2"_json_pointer);
+   if (!v.is_null()) {
+-    z_offset.update_label(fmt::format("{:.5} mm", v.template get<double>()).c_str());
++    z_offset.update_label(fmt::format("{:.3f}mm", v.template get<double>()).c_str());
+   }
+ 
+   v = State::get_instance()->get_data(
+ 		"/printer_state/extruder/pressure_advance"_json_pointer);
+   if (!v.is_null()) {
+-    pa.update_label(fmt::format("{:.5} mm/s", v.template get<double>()).c_str());
++    pa.update_label(fmt::format("{:.2f}mm/s", v.template get<double>()).c_str());
+   }
+ 
+   v = State::get_instance()->get_data(
+@@ -146,12 +155,12 @@ void FineTunePanel::consume(json &j) {
+   std::lock_guard<std::mutex> lock(lv_lock);
+   auto v = j["/params/0/gcode_move/homing_origin/2"_json_pointer];
+   if (!v.is_null()) {
+-    z_offset.update_label(fmt::format("{:.5} mm", v.template get<double>()).c_str());
++    z_offset.update_label(fmt::format("{:.3f}mm", v.template get<double>()).c_str());
+   }
+ 
+   v = j["/params/0/extruder/pressure_advance"_json_pointer];
+   if (!v.is_null()) {
+-    pa.update_label(fmt::format("{:.5} mm/s", v.template get<double>()).c_str());
++    pa.update_label(fmt::format("{:.2f}mm/s", v.template get<double>()).c_str());
+   }
+ 
+   v = j["/params/0/gcode_move/speed_factor"_json_pointer];
+@@ -190,20 +199,39 @@ void FineTunePanel::handle_callback(lv_event_t *e) {
+   }
+ }
+ 
++void FineTunePanel::send_tuned_gcode(const std::string &pending_msg,
++				     const std::string &done_msg,
++				     const std::string &gcode) {
++  lv_label_set_text(status_label, pending_msg.c_str());
++  lv_obj_set_style_text_color(status_label, lv_color_hex(0xFFA726), 0);
++
++  ws.send_jsonrpc("printer.gcode.script", {{"script", gcode}}, [this, done_msg](json &resp) {
++    std::lock_guard<std::mutex> lock(lv_lock);
++    if (resp.contains("error")) {
++      lv_label_set_text(status_label, "Failed!");
++      lv_obj_set_style_text_color(status_label, lv_color_hex(0xEF5350), 0);
++    } else {
++      lv_label_set_text(status_label, done_msg.c_str());
++      lv_obj_set_style_text_color(status_label, lv_color_hex(0x66BB6A), 0);
++    }
++  });
++}
++
+ void FineTunePanel::handle_zoffset(lv_event_t *e) {
+   if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
+     lv_obj_t *btn = lv_event_get_current_target(e);
+ 
+     if (btn == zreset_btn.get_container()) {
+       spdlog::trace("clicked zoffset reset");
+-      ws.gcode_script("SET_GCODE_OFFSET Z=0 MOVE=1");
++      send_tuned_gcode("Reset Z...", "Z=0 OK", "SET_GCODE_OFFSET Z=0 MOVE=1");
+     } else {
+       const char * step = lv_btnmatrix_get_btn_text(zoffset_selector.get_selector(),
+ 						    zoffset_selector.get_selected_idx());
+       spdlog::trace("clicked z {}", step);
+-      ws.gcode_script(fmt::format("SET_GCODE_OFFSET Z_ADJUST={}{} MOVE=1",
+-				  btn == zup_btn.get_container() ? "+" : "-",
+-				  step));
++      const char * sign = btn == zup_btn.get_container() ? "+" : "-";
++      send_tuned_gcode(fmt::format("Z {}{}...", sign, step),
++		       fmt::format("Z {}{} OK", sign, step),
++		       fmt::format("SET_GCODE_OFFSET Z_ADJUST={}{} MOVE=1", sign, step));
+     }
+   }
+ }
+diff --git a/src/finetune_panel.h b/src/finetune_panel.h
+index 3c50b4a..b3d409d 100644
+--- a/src/finetune_panel.h
++++ b/src/finetune_panel.h
+@@ -71,6 +71,11 @@ class FineTunePanel : public NotifyConsumer {
+   ImageLabel pa;
+   ImageLabel speed_factor;
+   ImageLabel flow_factor;
++  lv_obj_t *status_label;
++
++  void send_tuned_gcode(const std::string &pending_msg,
++			const std::string &done_msg,
++			const std::string &gcode);
+ };
+ 
+ #endif  // __FINETINE_PANEL_H__
+diff --git a/src/guppyscreen.h b/src/guppyscreen.h
+index 4ecc932..07ee41c 100644
+--- a/src/guppyscreen.h
++++ b/src/guppyscreen.h
+@@ -19,8 +19,6 @@ class GuppyScreen {
+   static GuppyScreen *instance;
+   static lv_style_t style_container;
+   static lv_style_t style_imgbtn_default;
+-  static lv_style_t style_imgbtn_pressed;
+-  static lv_style_t style_imgbtn_disabled;
+   static lv_theme_t th_new;
+ #ifndef OS_ANDROID
+   static lv_obj_t *screen_saver;
+@@ -33,6 +31,8 @@ class GuppyScreen {
+   InitPanel init_panel;
+ 
+  public:
++  static lv_style_t style_imgbtn_pressed;
++  static lv_style_t style_imgbtn_disabled;
+   GuppyScreen();
+   GuppyScreen(GuppyScreen &o) = delete;
+   void operator=(const GuppyScreen &) = delete;
+diff --git a/src/homing_panel.cpp b/src/homing_panel.cpp
+index 99d7db3..cda473c 100644
+--- a/src/homing_panel.cpp
++++ b/src/homing_panel.cpp
+@@ -43,6 +43,34 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
+   lv_obj_set_height(homing_cont, lv_pct(100));
+   lv_obj_set_width(homing_cont, lv_pct(100));
+ 
++#ifdef GUPPY_PORTRAIT
++  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(2), LV_GRID_FR(2), LV_GRID_FR(2), LV_GRID_FR(2), LV_GRID_FR(2), LV_GRID_TEMPLATE_LAST};
++  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++
++  lv_obj_set_grid_dsc_array(homing_cont, grid_main_col_dsc, grid_main_row_dsc);
++
++  // row 0: Home All | Y+ | Home XY
++  lv_obj_set_grid_cell(home_all_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(y_up_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(home_xy_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++
++  // row 1: X- | Y- | X+
++  lv_obj_set_grid_cell(x_down_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++  lv_obj_set_grid_cell(y_down_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++  lv_obj_set_grid_cell(x_up_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++
++  // row 2: Z+ | Z- | Motor Off
++  lv_obj_set_grid_cell(z_up_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++  lv_obj_set_grid_cell(z_down_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++  lv_obj_set_grid_cell(motoroff_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++
++  // row 3: Stop | Back
++  lv_obj_set_grid_cell(emergency_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++  lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++
++  // row 4: Distance selector
++  lv_obj_set_grid_cell(distance_selector.get_container(), LV_GRID_ALIGN_CENTER, 0, 3, LV_GRID_ALIGN_CENTER, 4, 1);
++#else
+   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(4), LV_GRID_FR(4), LV_GRID_FR(2), LV_GRID_TEMPLATE_LAST};
+   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
+     LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+@@ -67,6 +95,7 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
+ 
+   lv_obj_add_flag(back_btn.get_container(), LV_OBJ_FLAG_FLOATING);  
+   lv_obj_align(back_btn.get_container(), LV_ALIGN_BOTTOM_RIGHT, 10, 0);
++#endif
+ 
+   ws.register_notify_update(this);
+ }
+diff --git a/src/image_label.cpp b/src/image_label.cpp
+index bcca246..8431213 100644
+--- a/src/image_label.cpp
++++ b/src/image_label.cpp
+@@ -29,13 +29,19 @@ ImageLabel::ImageLabel(lv_obj_t *parent,
+   lv_obj_set_size(cont, LV_PCT(width_pct), LV_PCT(height_pct));
+   lv_obj_set_style_border_width(cont, 2, 0);
+   lv_obj_set_style_radius(cont, 4, 0);
+-  lv_obj_set_style_pad_left(cont, 5, 0);
+-  lv_obj_set_style_pad_right(cont, 5, 0);
++  lv_obj_set_style_pad_top(cont, 2, 0);
++  lv_obj_set_style_pad_bottom(cont, 2, 0);
++  lv_obj_set_style_pad_left(cont, 3, 0);
++  lv_obj_set_style_pad_right(cont, 4, 0);
+ 
+   lv_img_set_src(image, img);
+   lv_label_set_text(label, value);
+ 
++#ifdef ZBOLT
++  lv_obj_align(image, LV_ALIGN_LEFT_MID, -20, 0);
++#else
+   lv_obj_align(image, LV_ALIGN_LEFT_MID, 0, 0);
++#endif
+   lv_obj_align(label, LV_ALIGN_RIGHT_MID, 0, 0);
+ }
+ 
+@@ -48,8 +54,11 @@ ImageLabel::ImageLabel(lv_obj_t *parent,
+   : ImageLabel(parent, img, width_pct, height_pct, v)
+ {
+   auto wscale = lv_disp_get_physical_hor_res(NULL) / 800.0;
+-  lv_img_set_size_mode(image, LV_IMG_SIZE_MODE_REAL);
++#ifdef ZBOLT
++  lv_img_set_zoom(image, (uint16_t)(img_scale * wscale * 46.0 / 64.0));
++#else
+   lv_img_set_zoom(image, img_scale * wscale);
++#endif
+ }
+ 
+ ImageLabel::ImageLabel(lv_obj_t *parent,
+diff --git a/src/main.cpp b/src/main.cpp
+index 4406d9d..c3d0293 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -25,6 +25,7 @@ static int tick_thread(void *data);
+ static void hal_init(lv_color_t p, lv_color_t s);
+ 
+ #include "guppyscreen.h"
++#include "display_panel.h"
+ #include "hv/hlog.h"
+ #include "config.h"
+ 
+@@ -84,9 +85,13 @@ static void hal_init(lv_color_t primary, lv_color_t secondary) {
+ 
+     spdlog::debug("resolution {} x {}", width, height);
+     lv_disp_t * disp = lv_disp_drv_register(&disp_drv);
++#ifdef GUPPY_PORTRAIT
++    lv_theme_t * th = lv_theme_default_init(NULL, primary, secondary, true, DisplayPanel::get_font_for_size(DisplayPanel::get_font_size()));
++#else
+     lv_theme_t * th = height <= 480
+-      ? lv_theme_default_init(NULL, primary, secondary, true, &lv_font_montserrat_12)
++      ? lv_theme_default_init(NULL, primary, secondary, true, DisplayPanel::get_font_for_size(DisplayPanel::get_font_size()))
+       : lv_theme_default_init(NULL, primary, secondary, true, &lv_font_montserrat_20);
++#endif
+     lv_disp_set_theme(disp, th);
+ 
+     evdev_init();
+@@ -141,9 +146,13 @@ static void hal_init(lv_color_t primary, lv_color_t secondary)
+   disp_drv.antialiasing = 1;
+ 
+   lv_disp_t * disp = lv_disp_drv_register(&disp_drv);
++#ifdef GUPPY_PORTRAIT
++  lv_theme_t * th = lv_theme_default_init(NULL, primary, secondary, true, DisplayPanel::get_font_for_size(DisplayPanel::get_font_size()));
++#else
+   lv_theme_t * th = MONITOR_HOR_RES <= 480
+-    ? lv_theme_default_init(NULL, primary, secondary, true, &lv_font_montserrat_12)
++    ? lv_theme_default_init(NULL, primary, secondary, true, DisplayPanel::get_font_for_size(DisplayPanel::get_font_size()))
+     : lv_theme_default_init(NULL, primary, secondary, true, &lv_font_montserrat_16);
++#endif
+   lv_disp_set_theme(disp, th);
+  
+   lv_group_t * g = lv_group_create();
+diff --git a/src/main_panel.cpp b/src/main_panel.cpp
+index d414648..c5d5bcf 100644
+--- a/src/main_panel.cpp
++++ b/src/main_panel.cpp
+@@ -29,7 +29,13 @@ MainPanel::MainPanel(KWebSocketClient &websocket,
+   , homing_panel(ws, lock)
+   , fan_panel(ws, lock)
+   , led_panel(ws, lock)    
++#ifdef GUPPY_PORTRAIT
++  , tabview(lv_tabview_create(lv_scr_act(), LV_DIR_BOTTOM, 48))
++#elif defined(GUPPY_SMALL_SCREEN)
++  , tabview(lv_tabview_create(lv_scr_act(), LV_DIR_LEFT, 48))
++#else
+   , tabview(lv_tabview_create(lv_scr_act(), LV_DIR_LEFT, 60))
++#endif
+   , main_tab(lv_tabview_add_tab(tabview, HOME_SYMBOL))
+   , macros_tab(lv_tabview_add_tab(tabview, MACROS_SYMBOL))
+   , macros_panel(ws, lock, macros_tab)
+@@ -195,6 +201,38 @@ void MainPanel::create_main(lv_obj_t * parent)
+ {
+     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_ROW_WRAP);
+ 
++#ifdef GUPPY_PORTRAIT
++    static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(3), LV_GRID_FR(2), LV_GRID_FR(2), LV_GRID_FR(2), LV_GRID_FR(2), LV_GRID_TEMPLATE_LAST};
++    static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++
++    lv_obj_clear_flag(main_cont, LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_set_size(main_cont, LV_PCT(100), LV_PCT(100));
++    lv_obj_set_style_pad_all(main_cont, 4, 0);
++    lv_obj_set_style_pad_row(main_cont, 4, 0);
++    lv_obj_set_style_pad_column(main_cont, 4, 0);
++
++    lv_obj_set_flex_grow(main_cont, 1);
++    lv_obj_set_grid_dsc_array(main_cont, grid_main_col_dsc, grid_main_row_dsc);
++
++    lv_obj_clear_flag(temp_cont, LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_set_size(temp_cont, LV_PCT(100), LV_PCT(100));
++    lv_obj_set_style_pad_all(temp_cont, 2, 0);
++    lv_obj_set_style_pad_row(temp_cont, 3, 0);
++    lv_obj_set_flex_flow(temp_cont, LV_FLEX_FLOW_COLUMN);
++    lv_obj_set_grid_cell(temp_cont, LV_GRID_ALIGN_STRETCH, 0, 2, LV_GRID_ALIGN_STRETCH, 0, 1);
++
++    lv_obj_set_size(temp_chart, LV_PCT(80), LV_PCT(100));
++    lv_obj_set_style_size(temp_chart, 0, LV_PART_INDICATOR);
++    lv_chart_set_range(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 300);
++    lv_obj_set_grid_cell(temp_chart, LV_GRID_ALIGN_END, 0, 2, LV_GRID_ALIGN_STRETCH, 1, 1);
++    lv_chart_set_axis_tick(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 0, 4, 5, true, 36);
++
++    lv_obj_set_grid_cell(homing_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++    lv_obj_set_grid_cell(extrude_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++    lv_obj_set_grid_cell(action_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++    lv_obj_set_grid_cell(led_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++    lv_obj_set_grid_cell(print_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 2, LV_GRID_ALIGN_CENTER, 4, 1);
++#else
+     static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+     static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
+       LV_GRID_TEMPLATE_LAST};
+@@ -219,12 +257,22 @@ void MainPanel::create_main(lv_obj_t * parent)
+     lv_obj_set_grid_cell(temp_cont, LV_GRID_ALIGN_START, 0, 2, LV_GRID_ALIGN_CENTER, 0, 2);
+     
+     lv_obj_align(temp_chart, LV_ALIGN_CENTER, 0, 0);
++#ifdef GUPPY_SMALL_SCREEN
++    lv_obj_set_size(temp_chart, LV_PCT(40), LV_PCT(40));
++    lv_obj_set_style_size(temp_chart, 0, LV_PART_INDICATOR);
++
++    lv_chart_set_range(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 300);
++    lv_obj_set_grid_cell(temp_chart, LV_GRID_ALIGN_END, 0, 2, LV_GRID_ALIGN_END, 2, 1);
++    lv_chart_set_axis_tick(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 0, 6, 5, true, 38);
++#else
+     lv_obj_set_size(temp_chart, LV_PCT(45), LV_PCT(40));
+     lv_obj_set_style_size(temp_chart, 0, LV_PART_INDICATOR);
+ 
+     lv_chart_set_range(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 300);
+     lv_obj_set_grid_cell(temp_chart, LV_GRID_ALIGN_END, 0, 2, LV_GRID_ALIGN_END, 2, 1);
+     lv_chart_set_axis_tick(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 0, 6, 5, true, 50);
++#endif
++#endif
+ 
+     lv_chart_set_div_line_count(temp_chart, 3, 8);
+     lv_chart_set_point_count(temp_chart, 5000);
+diff --git a/src/numpad.cpp b/src/numpad.cpp
+index 3bdee53..0dda5ce 100644
+--- a/src/numpad.cpp
++++ b/src/numpad.cpp
+@@ -16,10 +16,15 @@ Numpad::Numpad(lv_obj_t *parent)
+   lv_obj_clear_flag(edit_cont, LV_OBJ_FLAG_SCROLLABLE);
+   
+   lv_obj_move_background(edit_cont);
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_size(edit_cont, LV_PCT(100), LV_PCT(58));
++  lv_obj_set_flex_align(edit_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
++  lv_obj_align(edit_cont, LV_ALIGN_BOTTOM_MID, 0, 0);
++#else
+   lv_obj_set_size(edit_cont, LV_PCT(48), LV_PCT(100));
+-
+   lv_obj_set_flex_align(edit_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+   lv_obj_align(edit_cont, LV_ALIGN_RIGHT_MID, 0, 0);
++#endif
+ 
+   lv_obj_set_flex_flow(edit_cont, LV_FLEX_FLOW_COLUMN);
+   lv_obj_set_style_pad_all(edit_cont, 0, 0);
+diff --git a/src/print_panel.cpp b/src/print_panel.cpp
+index ed5ebdd..0d55b0f 100644
+--- a/src/print_panel.cpp
++++ b/src/print_panel.cpp
+@@ -14,6 +14,8 @@ LV_IMG_DECLARE(back);
+ #define SORTED_BY_NAME 1 << 0
+ #define SORTED_BY_MODIFIED  1 << 1
+ 
++static const char *mesh_mode_map[] = {"Adaptive", "Full", "Skip", ""};
++
+ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatusPanel &ps)
+   : NotifyConsumer(lock)
+   , ws(websocket)
+@@ -30,6 +32,7 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
+   , az_sort_btn(lv_btn_create(file_table_btns))
+   , file_table(lv_table_create(left_cont))
+   , file_view(lv_obj_create(files_cont))
++  , mesh_mode_btns(lv_btnmatrix_create(file_view))
+   , status_btn(file_view, &info_img, "Status", &PrintPanel::_handle_status_btn, this)
+   , print_btn(file_view, &print, "Print", &PrintPanel::_handle_print_callback, this)
+   , back_btn(file_view, &back, "Back", &PrintPanel::_handle_back_btn, this)
+@@ -45,11 +48,19 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
+ 
+   lv_obj_set_size(files_cont, LV_PCT(100), LV_PCT(100));
+   lv_obj_clear_flag(files_cont, LV_OBJ_FLAG_SCROLLABLE);
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_flex_flow(files_cont, LV_FLEX_FLOW_COLUMN);
++  lv_obj_set_style_pad_all(files_cont, 0, 0);
++
++  // top file list
++  lv_obj_set_size(left_cont, LV_PCT(100), LV_PCT(46));
++#else
+   lv_obj_set_flex_flow(files_cont, LV_FLEX_FLOW_ROW);
+   lv_obj_set_style_pad_all(files_cont, 0, 0);
+ 
+   // left side cont
+   lv_obj_set_size(left_cont, LV_PCT(50), LV_PCT(100));
++#endif
+   lv_obj_clear_flag(left_cont, LV_OBJ_FLAG_SCROLLABLE);
+   lv_obj_set_flex_flow(left_cont, LV_FLEX_FLOW_COLUMN);
+   lv_obj_set_style_pad_all(left_cont, 0, 0);
+@@ -86,18 +97,42 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
+   lv_obj_add_event_cb(file_table, &PrintPanel::_handle_callback, LV_EVENT_ALL, this);
+   lv_obj_set_scroll_dir(file_table, LV_DIR_TOP | LV_DIR_BOTTOM);
+ 
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_size(file_view, LV_PCT(100), LV_PCT(54));
++#else
+   lv_obj_set_size(file_view, LV_PCT(50), LV_PCT(100));
++#endif
+   lv_obj_clear_flag(file_view, LV_OBJ_FLAG_SCROLLABLE);
+ 
+-  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(8), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++  lv_btnmatrix_set_map(mesh_mode_btns, mesh_mode_map);
++  lv_btnmatrix_set_btn_ctrl_all(mesh_mode_btns, LV_BTNMATRIX_CTRL_CHECKABLE);
++  lv_btnmatrix_set_one_checked(mesh_mode_btns, true);
++  lv_btnmatrix_set_btn_ctrl(mesh_mode_btns, 0, LV_BTNMATRIX_CTRL_CHECKED);
++#if defined(GUPPY_PORTRAIT) || defined(GUPPY_SMALL_SCREEN)
++  lv_obj_set_size(mesh_mode_btns, LV_PCT(96), 26);
++#else
++  auto hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
++  lv_obj_set_size(mesh_mode_btns, LV_PCT(96), std::max(28, (int)(52 * hscale)));
++#endif
++  lv_obj_set_style_pad_all(mesh_mode_btns, 2, 0);
++  lv_obj_set_style_pad_gap(mesh_mode_btns, 4, 0);
++  lv_obj_add_event_cb(mesh_mode_btns, &PrintPanel::_handle_mesh_mode, LV_EVENT_VALUE_CHANGED, this);
++
++#if defined(GUPPY_PORTRAIT) || defined(GUPPY_SMALL_SCREEN)
++  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
++#else
++  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(7), LV_GRID_CONTENT, LV_GRID_FR(2), LV_GRID_TEMPLATE_LAST};
++#endif
+   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+   lv_obj_set_grid_dsc_array(file_view, grid_main_col_dsc, grid_main_row_dsc);
+   lv_obj_set_grid_cell(file_panel.get_container(), LV_GRID_ALIGN_CENTER, 0, 3, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(mesh_mode_btns, LV_GRID_ALIGN_CENTER, 0, 3, LV_GRID_ALIGN_CENTER, 1, 1);
+ 
+-  lv_obj_set_grid_cell(status_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 1, 1);  
+-  lv_obj_set_grid_cell(print_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_END, 1, 1);
+-  lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_END, 1, 1);
++  lv_obj_set_grid_cell(status_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 2, 1);  
++  lv_obj_set_grid_cell(print_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_END, 2, 1);
++  lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_END, 2, 1);
+ 
++  lv_obj_move_foreground(mesh_mode_btns);
+   lv_obj_move_foreground(back_btn.get_container());
+   lv_obj_move_foreground(print_btn.get_container());
+   lv_obj_move_foreground(status_btn.get_container());      
+@@ -108,7 +143,11 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
+   lv_obj_clear_flag(prompt_cont, LV_OBJ_FLAG_SCROLLABLE);
+   lv_obj_set_style_bg_opa(prompt_cont, LV_OPA_70, 0);
+ 
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_size(msgbox, LV_PCT(90), LV_PCT(35));
++#else
+   lv_obj_set_size(msgbox, LV_PCT(60), LV_PCT(30));
++#endif
+   lv_obj_set_style_border_width(msgbox, 2, 0);
+   lv_obj_set_style_bg_color(msgbox, lv_palette_darken(LV_PALETTE_GREY, 1), 0);
+   
+@@ -160,17 +199,31 @@ void PrintPanel::populate_files(json &j) {
+ }
+ 
+ void PrintPanel::consume(json &j) {  
++  json &params = j["/params/0"_json_pointer];
++  if (params.is_null()) {
++    return;
++  }
++
++  bool has_pin_update = params.contains("output_pin ADAPTIVE_BED_MESH") ||
++                        params.contains("output_pin FULL_BED_MESH");
++
+   json &pstat_state = j["/params/0/print_stats/state"_json_pointer];
+-  if (pstat_state.is_null()) {
++  if (pstat_state.is_null() && !has_pin_update) {
+     return;
+   }
+   
+   std::lock_guard<std::mutex> lock(lv_lock);
+-  if(pstat_state.template get<std::string>() != "printing"
+-     && pstat_state.template get<std::string>() != "paused") {
+-    status_btn.disable();
+-  } else {
+-    status_btn.enable();
++  if (!pstat_state.is_null()) {
++    if(pstat_state.template get<std::string>() != "printing"
++       && pstat_state.template get<std::string>() != "paused") {
++      status_btn.disable();
++    } else {
++      status_btn.enable();
++    }
++  }
++
++  if (has_pin_update) {
++    sync_mesh_mode_ui();
+   }
+ }
+ 
+@@ -207,7 +260,8 @@ void PrintPanel::foreground() {
+   } else {
+     status_btn.enable();
+   }
+-  
++
++  sync_mesh_mode_ui();
+   lv_obj_move_foreground(files_cont);
+ }
+ 
+@@ -355,6 +409,19 @@ void PrintPanel::handle_print_callback(lv_event_t *event) {
+       // ws.send_jsonrpc("printer.gcode.script",
+       // 		    json::parse(R"({"script":"PRINT_PREPARE_CLEAR"})"));
+ 
++      uint16_t mode_idx = 0;
++      for (uint16_t i = 0; i < 3; i++) {
++        if (lv_btnmatrix_has_btn_ctrl(mesh_mode_btns, i, LV_BTNMATRIX_CTRL_CHECKED)) {
++          mode_idx = i;
++          break;
++        }
++      }
++      int adaptive_val = (mode_idx == 0) ? 1 : 0;
++      int full_val = (mode_idx == 1) ? 1 : 0;
++      ws.gcode_script(fmt::format(
++          "SET_PIN PIN=ADAPTIVE_BED_MESH VALUE={}\nSET_PIN PIN=FULL_BED_MESH VALUE={}",
++          adaptive_val, full_val));
++
+       json fname_input = {{"filename", cur_file->full_path }};
+       ws.send_jsonrpc("printer.print.start", fname_input);
+       print_status.foreground();
+@@ -406,3 +473,36 @@ void PrintPanel::handle_btns(lv_event_t *event) {
+     }
+   }
+ }
++
++void PrintPanel::sync_mesh_mode_ui() {
++  State *s = State::get_instance();
++  auto adaptive_v = s->get_data("/printer_state/output_pin ADAPTIVE_BED_MESH/value"_json_pointer);
++  auto full_v = s->get_data("/printer_state/output_pin FULL_BED_MESH/value"_json_pointer);
++
++  uint16_t active_idx = 2; // Skip
++  if (!adaptive_v.is_null() && adaptive_v.template get<double>() >= 0.5) {
++    active_idx = 0; // Adaptive
++  } else if (!full_v.is_null() && full_v.template get<double>() >= 0.5) {
++    active_idx = 1; // Full
++  }
++
++  lv_btnmatrix_clear_btn_ctrl_all(mesh_mode_btns, LV_BTNMATRIX_CTRL_CHECKED);
++  lv_btnmatrix_set_btn_ctrl(mesh_mode_btns, active_idx, LV_BTNMATRIX_CTRL_CHECKED);
++}
++
++void PrintPanel::handle_mesh_mode(lv_event_t *event) {
++  lv_event_code_t code = lv_event_get_code(event);
++  if (code == LV_EVENT_VALUE_CHANGED) {
++    uint16_t id = lv_btnmatrix_get_selected_btn(mesh_mode_btns);
++    if (id == LV_BTNMATRIX_BTN_NONE || id > 2) {
++      return;
++    }
++
++    int adaptive_val = (id == 0) ? 1 : 0;
++    int full_val = (id == 1) ? 1 : 0;
++    spdlog::debug("mesh mode selected id={}, adaptive={}, full={}", id, adaptive_val, full_val);
++    ws.gcode_script(fmt::format(
++        "SET_PIN PIN=ADAPTIVE_BED_MESH VALUE={}\nSET_PIN PIN=FULL_BED_MESH VALUE={}",
++        adaptive_val, full_val));
++  }
++}
+diff --git a/src/print_panel.h b/src/print_panel.h
+index f6db2fb..ee78dcb 100644
+--- a/src/print_panel.h
++++ b/src/print_panel.h
+@@ -24,6 +24,7 @@ class PrintPanel : public NotifyConsumer {
+   void handle_print_callback(lv_event_t *event);
+   void handle_status_btn(lv_event_t *event);
+   void handle_btns(lv_event_t *event);
++  void handle_mesh_mode(lv_event_t *event);
+   
+   static void _handle_callback(lv_event_t *event) {
+     PrintPanel *panel = (PrintPanel*)event->user_data;
+@@ -49,11 +50,17 @@ class PrintPanel : public NotifyConsumer {
+     PrintPanel *panel = (PrintPanel*)event->user_data;
+     panel->handle_btns(event);
+   };
++
++  static void _handle_mesh_mode(lv_event_t *event) {
++    PrintPanel *panel = (PrintPanel*)event->user_data;
++    panel->handle_mesh_mode(event);
++  };
+   
+   
+  private:
+   void show_dir(Tree *dir, uint32_t sort_type);
+   void show_file_detail(Tree *f);
++  void sync_mesh_mode_ui();
+   
+   KWebSocketClient &ws;
+   lv_obj_t *files_cont;
+@@ -73,6 +80,7 @@ class PrintPanel : public NotifyConsumer {
+   
+   lv_obj_t *file_table;
+   lv_obj_t *file_view;
++  lv_obj_t *mesh_mode_btns;
+   ButtonContainer status_btn;
+   ButtonContainer print_btn;
+   ButtonContainer back_btn;
+diff --git a/src/print_status_panel.cpp b/src/print_status_panel.cpp
+index 29555c4..bf635fc 100644
+--- a/src/print_status_panel.cpp
++++ b/src/print_status_panel.cpp
+@@ -79,7 +79,11 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
+   lv_obj_set_grid_dsc_array(detail_cont, grid_main_col_dsc_detail, grid_main_row_dsc_detail);
+ 
+   lv_obj_clear_flag(detail_cont, LV_OBJ_FLAG_SCROLLABLE);  
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_size(detail_cont, LV_PCT(96), LV_PCT(100));
++#else
+   lv_obj_set_size(detail_cont, LV_PCT(60), LV_PCT(60));
++#endif
+ 
+   //detail containter row 1
+   lv_obj_set_grid_cell(extruder_temp.get_container(), LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_START, 0, 1);
+@@ -99,6 +103,38 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
+ 
+   //detail containter row 5
+   lv_obj_set_grid_cell(time_left.get_container(), LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_START, 4, 1);
++
++#ifdef GUPPY_PORTRAIT
++  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(3), LV_GRID_FR(4), LV_GRID_FR(3), LV_GRID_TEMPLATE_LAST};
++  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++
++  lv_obj_set_grid_dsc_array(status_cont, grid_main_col_dsc, grid_main_row_dsc);
++
++  lv_obj_set_size(buttons_cont, LV_PCT(100), LV_PCT(100));
++  lv_obj_clear_flag(buttons_cont, LV_OBJ_FLAG_SCROLLABLE);
++  lv_obj_set_flex_flow(buttons_cont, LV_FLEX_FLOW_ROW_WRAP);
++  lv_obj_set_flex_align(buttons_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
++
++  lv_obj_set_style_pad_all(pbar_cont, 0, 0);
++  lv_obj_set_size(pbar_cont, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
++
++  lv_obj_set_size(progress_bar, 200, 18);
++  lv_bar_set_value(progress_bar, 0, LV_ANIM_OFF);
++  lv_obj_center(progress_bar);
++
++  lv_label_set_text(progress_label, "0%");
++  lv_obj_center(progress_label);
++
++  lv_obj_set_flex_flow(thumbnail_cont, LV_FLEX_FLOW_COLUMN);
++  lv_obj_set_flex_align(thumbnail_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
++  lv_obj_set_size(thumbnail_cont, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
++  lv_obj_set_style_pad_all(thumbnail_cont, 0, 0);
++  lv_obj_set_style_pad_row(thumbnail_cont, 8, 0);
++
++  lv_obj_set_grid_cell(thumbnail_cont, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(detail_cont, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++  lv_obj_set_grid_cell(buttons_cont, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++#else
+   // lv_obj_set_grid_cell(fan2.get_container(), LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_START, 4, 1);  
+   
+   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(2), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+@@ -138,6 +174,7 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
+ 
+   //row 2
+   lv_obj_set_grid_cell(buttons_cont, LV_GRID_ALIGN_CENTER, 0, 2, LV_GRID_ALIGN_CENTER, 1, 1);
++#endif
+   
+   ws.register_notify_update(this);
+ }
+diff --git a/src/printertune_panel.cpp b/src/printertune_panel.cpp
+index 36acf1b..62bb26f 100644
+--- a/src/printertune_panel.cpp
++++ b/src/printertune_panel.cpp
+@@ -54,6 +54,21 @@ PrinterTunePanel::PrinterTunePanel(KWebSocketClient &c, std::mutex &l, lv_obj_t
+ 
+   tmc_tune_btn.disable();
+ 
++#ifdef GUPPY_PORTRAIT
++  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++
++  lv_obj_set_grid_dsc_array(cont, grid_main_col_dsc, grid_main_row_dsc);
++
++  lv_obj_set_grid_cell(bedmesh_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(finetune_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(inputshaper_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++  lv_obj_set_grid_cell(belts_calibration_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++  lv_obj_set_grid_cell(limits_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++  lv_obj_set_grid_cell(tmc_tune_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++  lv_obj_set_grid_cell(tmc_status_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++  lv_obj_set_grid_cell(power_devices_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++#else
+   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(2), LV_GRID_FR(5), LV_GRID_FR(5), LV_GRID_TEMPLATE_LAST};
+   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
+       LV_GRID_TEMPLATE_LAST};
+@@ -71,6 +86,7 @@ PrinterTunePanel::PrinterTunePanel(KWebSocketClient &c, std::mutex &l, lv_obj_t
+   lv_obj_set_grid_cell(tmc_tune_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 2, 1);
+   lv_obj_set_grid_cell(tmc_status_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 2, 1);
+   lv_obj_set_grid_cell(power_devices_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_START, 2, 1);
++#endif
+   // lv_obj_set_grid_cell(restart_firmware_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_START, 2, 1);
+ }
+ 
+diff --git a/src/selector.cpp b/src/selector.cpp
+index df8cc47..a2073a9 100644
+--- a/src/selector.cpp
++++ b/src/selector.cpp
+@@ -17,6 +17,16 @@ Selector::Selector(lv_obj_t *parent,
+   , map(m)
+   , selector_idx(default_idx)
+ {
++#ifdef GUPPY_PORTRAIT
++  lv_obj_set_size(cont, LV_PCT(96), LV_SIZE_CONTENT);
++  lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_COLUMN);
++  lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
++  lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
++  lv_obj_set_style_pad_all(cont, 0, 0);
++  lv_obj_set_style_pad_row(cont, 2, 0);
++
++  lv_obj_set_size(btnm, LV_PCT(100), 36);
++#else
+   lv_obj_set_size(cont, LV_PCT(width_pct), LV_SIZE_CONTENT);
+   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_COLUMN);
+   lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+@@ -27,6 +37,7 @@ Selector::Selector(lv_obj_t *parent,
+   auto height = (double)lv_disp_get_physical_ver_res(NULL) * (height_pct / 100.0);
+   height = height < 50 ? 50 : height;
+   lv_obj_set_size(btnm, LV_PCT(100), height);
++#endif
+   lv_label_set_text(label, label_text);  
+   lv_obj_set_width(label, LV_PCT(100));  
+   lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+diff --git a/src/sensor_container.cpp b/src/sensor_container.cpp
+index 5cc3cf9..1f355de 100644
+--- a/src/sensor_container.cpp
++++ b/src/sensor_container.cpp
+@@ -39,6 +39,74 @@ SensorContainer::SensorContainer(KWebSocketClient &c,
+     // auto cont_height = (double)lv_disp_get_physical_ver_res(NULL) * 0.125;
+     // cont_height = cont_height > 60 ? 60 : cont_height;
+ 
++#ifdef GUPPY_PORTRAIT
++    lv_obj_set_size(sensor_cont, 248, 30);
++    lv_obj_set_style_pad_all(sensor_cont, 0, 0);
++
++    lv_img_set_src(sensor_img, img);
++    lv_obj_align(sensor_img, LV_ALIGN_LEFT_MID, 2, 0);
++
++    lv_label_set_text(sensor_label, text);
++    lv_obj_align_to(sensor_label, sensor_img, LV_ALIGN_OUT_RIGHT_MID, 0, 0);
++
++    lv_label_set_text(value_label, "0");
++    lv_obj_set_width(value_label, 38);
++    lv_obj_align(value_label, LV_ALIGN_RIGHT_MID, -52, 0);
++    lv_obj_set_style_pad_all(value_label, 2, 0);
++
++    lv_label_set_text(divider_label, "/");
++    lv_obj_set_width(divider_label, 12);
++    lv_obj_align(divider_label, LV_ALIGN_RIGHT_MID, -42, 0);
++    lv_obj_set_style_pad_all(divider_label, 2, 0);
++
++    if (show_target || can_edit) {
++      lv_label_set_text(target_label, "0");
++      lv_obj_set_width(target_label, 40);
++      lv_obj_align(target_label, LV_ALIGN_RIGHT_MID, -2, 0);
++      lv_obj_set_style_pad_all(target_label, 2, 0);
++    } else {
++      lv_obj_add_flag(target_label, LV_OBJ_FLAG_HIDDEN);
++      lv_obj_add_flag(divider_label, LV_OBJ_FLAG_HIDDEN);
++    }
++#elif defined(GUPPY_SMALL_SCREEN)
++    lv_obj_set_size(sensor_cont, LV_PCT(100), 32);
++    lv_obj_set_style_pad_all(sensor_cont, 0, 0);
++
++    lv_img_set_src(sensor_img, img);
++#ifdef ZBOLT
++    lv_obj_align(sensor_img, LV_ALIGN_LEFT_MID, -10, 0);
++#else
++    lv_obj_align(sensor_img, LV_ALIGN_LEFT_MID, 0, 0);
++#endif
++
++    lv_label_set_text(sensor_label, text);
++#ifdef ZBOLT
++    lv_obj_align_to(sensor_label, sensor_img, LV_ALIGN_OUT_RIGHT_MID, -14, 0);
++#else
++    lv_obj_align_to(sensor_label, sensor_img, LV_ALIGN_OUT_RIGHT_MID, -8, 0);
++#endif
++
++    lv_label_set_text(value_label, "0");
++    lv_obj_set_width(value_label, 32);
++    lv_obj_align(value_label, LV_ALIGN_RIGHT_MID, -46, 0);
++    lv_obj_set_style_text_align(value_label, LV_TEXT_ALIGN_RIGHT, 0);
++    lv_obj_set_style_pad_all(value_label, 1, 0);
++
++    lv_label_set_text(divider_label, "/");
++    lv_obj_set_width(divider_label, 10);
++    lv_obj_align(divider_label, LV_ALIGN_RIGHT_MID, -36, 0);
++    lv_obj_set_style_pad_all(divider_label, 1, 0);
++
++    if (show_target || can_edit) {
++      lv_label_set_text(target_label, "0");
++      lv_obj_set_width(target_label, 36);
++      lv_obj_align(target_label, LV_ALIGN_RIGHT_MID, -1, 0);
++      lv_obj_set_style_pad_all(target_label, 2, 0);
++    } else {
++      lv_obj_add_flag(target_label, LV_OBJ_FLAG_HIDDEN);
++      lv_obj_add_flag(divider_label, LV_OBJ_FLAG_HIDDEN);
++    }
++#else
+     auto width_scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
+     auto height_scale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
+     lv_obj_set_size(sensor_cont, 330 * width_scale, 60 * height_scale);
+@@ -69,6 +137,7 @@ SensorContainer::SensorContainer(KWebSocketClient &c,
+       lv_obj_add_flag(target_label, LV_OBJ_FLAG_HIDDEN);
+       lv_obj_add_flag(divider_label, LV_OBJ_FLAG_HIDDEN);
+     }
++#endif
+ 
+     if (can_edit) {      
+       lv_obj_set_style_border_width(target_label, 2, LV_PART_MAIN);
+@@ -95,7 +164,11 @@ SensorContainer::SensorContainer(KWebSocketClient &c,
+ 				 lv_chart_series_t *chart_series)
+   : SensorContainer(c, parent, img, text, color, can_edit, show_target, np, name, chart, chart_series)
+ {
++#ifdef ZBOLT
++  lv_img_set_zoom(sensor_img, (img_scale * 46) / 64);
++#else
+   lv_img_set_zoom(sensor_img, img_scale);
++#endif
+ }
+ 
+ SensorContainer::~SensorContainer() {
+diff --git a/src/setting_panel.cpp b/src/setting_panel.cpp
+index da53c49..59947fd 100644
+--- a/src/setting_panel.cpp
++++ b/src/setting_panel.cpp
+@@ -12,6 +12,7 @@ LV_IMG_DECLARE(network_img);
+ LV_IMG_DECLARE(refresh_img);
+ LV_IMG_DECLARE(spoolman_img);
+ LV_IMG_DECLARE(update_img);
++LV_IMG_DECLARE(fine_tune_img);
+ 
+ #ifdef ZBOLT
+ LV_IMG_DECLARE(info_img);
+@@ -41,6 +42,7 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
+   , guppy_restart_btn(cont, &refresh_img, "Restart Guppy", &SettingPanel::_handle_callback, this)
+   , guppy_update_btn(cont, &update_img, "Update Guppy", &SettingPanel::_handle_callback, this)
+   , printer_select_btn(cont, &print, "Printers", &SettingPanel::_handle_callback, this)
++  , display_btn(cont, &fine_tune_img, "Display", &SettingPanel::_handle_callback, this)
+ {
+   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
+   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
+@@ -50,9 +52,25 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
+   wifi_btn.disable();
+ #endif
+ 
++#ifdef GUPPY_PORTRAIT
++  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
++
++  lv_obj_set_grid_dsc_array(cont, grid_main_col_dsc, grid_main_row_dsc);
++
++  lv_obj_set_grid_cell(wifi_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(restart_klipper_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 0, 1);
++  lv_obj_set_grid_cell(restart_firmware_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++  lv_obj_set_grid_cell(sysinfo_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 1, 1);
++  lv_obj_set_grid_cell(spoolman_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++  lv_obj_set_grid_cell(guppy_restart_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 2, 1);
++  lv_obj_set_grid_cell(guppy_update_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++  lv_obj_set_grid_cell(printer_select_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++  lv_obj_set_grid_cell(display_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 3, 1);
++#else
+   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(2), LV_GRID_FR(5), LV_GRID_FR(5), LV_GRID_TEMPLATE_LAST};
+   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
+-      LV_GRID_TEMPLATE_LAST};
++      LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+ 
+   lv_obj_set_grid_dsc_array(cont, grid_main_col_dsc, grid_main_row_dsc);
+ 
+@@ -61,12 +79,14 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
+   lv_obj_set_grid_cell(restart_klipper_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 1, 1);
+   lv_obj_set_grid_cell(restart_firmware_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 1, 1);
+   lv_obj_set_grid_cell(sysinfo_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_START, 1, 1);
++  lv_obj_set_grid_cell(display_btn.get_container(), LV_GRID_ALIGN_CENTER, 4, 1, LV_GRID_ALIGN_START, 1, 1);
+ 
+   // row 2
+   lv_obj_set_grid_cell(spoolman_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 2, 1);
+   lv_obj_set_grid_cell(guppy_restart_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 2, 1);
+   lv_obj_set_grid_cell(guppy_update_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 2, 1);
+   lv_obj_set_grid_cell(printer_select_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_START, 2, 1);
++#endif
+   
+ }
+ 
+@@ -125,6 +145,9 @@ void SettingPanel::handle_callback(lv_event_t *event) {
+     } else if (btn == printer_select_btn.get_container()) {
+       spdlog::trace("setting printers pressed");
+       printer_select_panel.foreground();
++    } else if (btn == display_btn.get_container()) {
++      spdlog::trace("setting display pressed");
++      display_panel.foreground();
+     }
+   }
+ }
+diff --git a/src/setting_panel.h b/src/setting_panel.h
+index ed58186..0c2006a 100644
+--- a/src/setting_panel.h
++++ b/src/setting_panel.h
+@@ -10,6 +10,7 @@
+ #include "sysinfo_panel.h"
+ #include "spoolman_panel.h"
+ #include "printer_select_panel.h"
++#include "display_panel.h"
+ #include "button_container.h"
+ #include "websocket_client.h"
+ #include "lvgl/lvgl.h"
+@@ -42,6 +43,7 @@ class SettingPanel {
+   SysInfoPanel sysinfo_panel;
+   SpoolmanPanel &spoolman_panel;
+   PrinterSelectPanel printer_select_panel;
++  DisplayPanel display_panel;
+   ButtonContainer wifi_btn;
+   ButtonContainer restart_klipper_btn;
+   ButtonContainer restart_firmware_btn;
+@@ -50,6 +52,7 @@ class SettingPanel {
+   ButtonContainer guppy_restart_btn;
+   ButtonContainer guppy_update_btn;
+   ButtonContainer printer_select_btn;
++  ButtonContainer display_btn;
+   
+ };
+ 
