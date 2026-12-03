@@ -2,6 +2,11 @@
 
 # Ender 5 Max — Klipper Tuning & GuppyScreen ZBOLT Edition
 
+> [!CAUTION]
+> **Miễn trừ trách nhiệm (Disclaimer) & Cảnh báo an toàn bắt buộc:**
+> - Toàn bộ file cấu hình Klipper, macro và file binary biên dịch sẵn trong kho lưu trữ này được chia sẻ **nguyên trạng (as-is)** với mục đích tham khảo. Dung sai cơ khí, cảm biến lực load cell (`[prtouch_v2]`) và phần cứng từng máy có thể khác nhau — người dùng **tự chịu hoàn toàn trách nhiệm** khi áp dụng lên máy in của mình.
+> - **Bắt buộc phải giám sát trực tiếp:** Luôn đứng cạnh và theo dõi sát máy in trong suốt quá trình cài đặt, chạy Home (`G28`) lần đầu, lau đầu phun (`NOZZLE_CLEAR`), dò bàn (`BED_MESH_CALIBRATE`) và những bản in thử đầu tiên. Luôn đặt tay sẵn sàng ở nút **Emergency Stop** hoặc công tắc nguồn để ngắt kịp thời nếu có dấu hiệu bất thường.
+
 Bộ cấu hình **Klipper Tuning toàn diện** và **GuppyScreen ZBOLT** dành riêng cho **Creality Ender 5 Max (CoreXY 400×400×400, 3 MCU: `CR4NS200323C10` + `nozzle_mcu` + `leveling_mcu`, màn hình dọc 272×480)**.
 
 Dự án tập trung giải quyết đồng thời hai phần cốt lõi:
@@ -166,6 +171,20 @@ ender5-max-guppy-zbolt/
 │   └── zbolt_home_resized.png
 ├── README.md
 └── README.en.md
+```
+
+---
+
+## 🤖 Cài đặt nhanh bằng AI Agent
+
+Nếu bạn sử dụng AI Coding Agent (như **Antigravity**, **Cursor**, **Claude Code**, v.v.), bạn có thể sao chép đoạn prompt dưới đây, thay `<your-username>` và `<PRINTER_IP>` bằng thông tin máy của bạn rồi gửi cho Agent thực thi tự động:
+
+```text
+Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, then deploy it to my Ender 5 Max at root@<PRINTER_IP> via SSH/SCP:
+1. Back up all existing Klipper configs (/usr/data/printer_data/config/) and GuppyScreen (/usr/data/guppyscreen/guppyscreen) before making changes.
+2. Check if Creality Helper Script modules (Moonraker, Fluidd, KAMP, Save Z-Offset, Useful Macros, GuppyScreen) are installed; install any missing prerequisites via /usr/data/helper-script/helper.sh.
+3. Preserve my existing #*# <--- SAVE_CONFIG ---> block if present, then deploy klipper_config/*.cfg (including Helper-Script/KAMP/*.cfg) and release/guppyscreen (chmod +x).
+4. Restart Klipper and GuppyScreen services, and verify Moonraker/Klipper reports "Printer is ready".
 ```
 
 ---

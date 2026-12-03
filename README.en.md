@@ -2,6 +2,11 @@
 
 # Ender 5 Max — Klipper Tuning & GuppyScreen ZBOLT Edition
 
+> [!CAUTION]
+> **Disclaimer & Mandatory Safety Warning:**
+> - All Klipper configs, macros, and precompiled binaries in this repository are shared **as-is** for reference. Mechanical tolerances, load-cell sensors (`[prtouch_v2]`), and hardware vary from machine to machine — you apply these files **at your own risk**.
+> - **Mandatory live supervision:** Always stay near and closely monitor your printer during installation, first homing (`G28`), nozzle cleaning (`NOZZLE_CLEAR`), Bed Mesh probing (`BED_MESH_CALIBRATE`), and your first few test prints. Keep a hand ready on the **Emergency Stop** button or main power switch.
+
 A comprehensive **Klipper Tuning** suite and custom **GuppyScreen ZBOLT** build for the **Creality Ender 5 Max (CoreXY 400×400×400, 3 MCUs: `CR4NS200323C10` + `nozzle_mcu` + `leveling_mcu`, 272×480 portrait touchscreen)**.
 
 This project focuses on two core pillars:
@@ -166,6 +171,20 @@ ender5-max-guppy-zbolt/
 │   └── zbolt_home_resized.png
 ├── README.md
 └── README.en.md
+```
+
+---
+
+## 🤖 Quick Setup with an AI Agent
+
+If you use an AI Coding Agent (**Antigravity**, **Cursor**, **Claude Code**, etc.), replace `<your-username>` and `<PRINTER_IP>` in the prompt below and paste it to your agent:
+
+```text
+Clone and read https://github.com/<your-username>/ender5-max-guppy-zbolt.git, then deploy it to my Ender 5 Max at root@<PRINTER_IP> via SSH/SCP:
+1. Back up all existing Klipper configs (/usr/data/printer_data/config/) and GuppyScreen (/usr/data/guppyscreen/guppyscreen) before making changes.
+2. Check if Creality Helper Script modules (Moonraker, Fluidd, KAMP, Save Z-Offset, Useful Macros, GuppyScreen) are installed; install any missing prerequisites via /usr/data/helper-script/helper.sh.
+3. Preserve my existing #*# <--- SAVE_CONFIG ---> block if present, then deploy klipper_config/*.cfg (including Helper-Script/KAMP/*.cfg) and release/guppyscreen (chmod +x).
+4. Restart Klipper and GuppyScreen services, and verify Moonraker/Klipper reports "Printer is ready".
 ```
 
 ---
