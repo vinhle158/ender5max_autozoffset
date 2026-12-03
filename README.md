@@ -1,3 +1,5 @@
+**[🇻🇳 Tiếng Việt](README.md) | [🇺🇸 English](README.en.md)**
+
 # Ender 5 Max — Klipper Tuning & GuppyScreen ZBOLT Edition
 
 Bộ cấu hình **Klipper Tuning toàn diện** và **GuppyScreen ZBOLT** dành riêng cho **Creality Ender 5 Max (CoreXY 400×400×400, 3 MCU: `CR4NS200323C10` + `nozzle_mcu` + `leveling_mcu`, màn hình dọc 272×480)**.
@@ -162,7 +164,8 @@ ender5-max-guppy-zbolt/
 │   ├── zbolt_settings.png
 │   ├── zbolt_display.png
 │   └── zbolt_home_resized.png
-└── README.md
+├── README.md
+└── README.en.md
 ```
 
 ---
