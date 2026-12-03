@@ -8,6 +8,17 @@ Dự án tập trung giải quyết đồng thời hai phần cốt lõi:
 
 ---
 
+## 🏆 Thành tựu lớn nhất (Giải quyết triệt để lỗi kinh niên trên Ender-5 Max)
+
+- **Chấm dứt hoàn toàn lỗi khó chịu nhất trên Ender-5 Max stock (Z-offset không ổn định & Bed Mesh sai lệch):**
+  - Máy stock thường không thể tinh chỉnh Z-offset tin cậy và hay bị sai số bàn do nhựa thừa ở đầu phun, rung động quạt tác động lên load cell hoặc quên reset offset cũ.
+  - Dự án giải quyết triệt để bằng chuỗi **Adaptive Bed Mesh (KAMP) + Auto Adjust Z-Offset**: lau sạch đầu phun ở `140°C`, tắt toàn bộ quạt (`M106 S0` / `M107`), `ACCURATE_G28` trước & sau khi đo mesh (`ACCEL=2000`), rồi tự động bù trừ Z-offset chuẩn xác cho từng vật liệu (**PLA / PETG / TPU / ABS**) trên **Smooth PEI**.
+- **Hạ bàn nhanh khi kết thúc hoặc hủy in (`+30mm` thay vì hạ kịch đáy):**
+  - Trên máy stock, khi in xong hoặc bấm hủy in (`CANCEL_PRINT`), bàn nhiệt `400×400` thường hạ hết hành trình xuống tận đáy rất mất thời gian chờ.
+  - `END_PRINT` và `CANCEL_PRINT` trong `klipper_config/auto_leveling.cfg` chỉ hạ bàn an toàn thêm **`30mm`** (giới hạn ở `max_z - 5mm`) và đỗ đầu in gọn tại `(390, 390)`, giúp lấy mẫu nhanh và tiết kiệm thời gian đáng kể.
+
+---
+
 ## 📸 Hình ảnh thực tế & Biểu đồ hiệu chuẩn
 
 ### Biểu đồ Input Shaper & Belt Calibration (`lis2dw`)
@@ -156,31 +167,67 @@ ender5-max-guppy-zbolt/
 
 ---
 
-## 🔧 Hướng dẫn cài đặt (Installation)
+## 🚀 Hướng dẫn cài đặt từ đầu cho người dùng mới
 
-> **Lưu ý:** Luôn sao lưu (backup) các file gốc trên máy in trước khi ghi đè.
+> **Lưu ý:** Luôn sao lưu (backup) các file gốc trên máy in trước khi ghi đè. Kết nối SSH vào máy in bằng tài khoản `root` (ví dụ `ssh root@<IP_MAY_IN>`).
 
-### Bước 1: Cài đặt cấu hình Klipper
-1. Đối chiếu hoặc chép `klipper_config/printer.cfg` (lưu ý giữ lại mục `#*# <--- SAVE_CONFIG --->` của riêng máy bạn ở cuối file nếu khác phần cứng).
-2. Chép `klipper_config/auto_leveling.cfg` vào `/usr/data/printer_data/config/auto_leveling.cfg`.
-3. Chép `Adaptive_Meshing.cfg`, `KAMP_Settings.cfg`, `Line_Purge.cfg`, `Smart_Park.cfg` vào `/usr/data/printer_data/config/Helper-Script/KAMP/`.
-4. Khởi động lại Klipper (`FIRMWARE_RESTART`).
+### Bước 1: Cài đặt Creality Helper Script
+Trên terminal SSH của máy in, chạy lệnh sau để cài đặt **Creality Helper Script**:
 
-### Bước 2: Cài đặt binary GuppyScreen lên máy in
 ```bash
-# Trên máy in: sao lưu bản cũ và dừng guppyscreen
-cp /usr/data/guppyscreen/guppyscreen /usr/data/guppyscreen/guppyscreen.bak
-/etc/init.d/S99guppyscreen stop
-
-# Từ máy tính: tải binary mới lên máy in
-scp release/guppyscreen root@<IP_MAY_IN>:/usr/data/guppyscreen/guppyscreen
-
-# Trên máy in: cấp quyền thực thi và khởi động lại
-chmod +x /usr/data/guppyscreen/guppyscreen
-/etc/init.d/S99guppyscreen start
+git clone --depth 1 https://github.com/Guilouz/Creality-Helper-Script.git /usr/data/helper-script && sh /usr/data/helper-script/helper.sh
 ```
 
-### Bước 3: Start G-code trong Slicer (OrcaSlicer / PrusaSlicer)
+### Bước 2: Cài đặt các module bắt buộc trong Helper Script
+Trong menu của `helper.sh`, chọn `[Install Menu]` và cài đặt lần lượt các thành phần sau:
+1. **Moonraker and Nginx**
+2. **Fluidd** (hoặc **Mainsail**)
+3. **KAMP (Klipper Adaptive Meshing & Purging)**
+4. **Save Z-Offset Macros**
+5. **Useful Macros**
+6. **GuppyScreen**
+
+### Bước 3: Nạp cấu hình Klipper từ repo này lên máy in
+Bạn có thể chọn **Cách A (Fluidd Web UI)** hoặc **Cách B (SSH/SCP)**:
+
+#### Cách A: Dùng giao diện Web Fluidd (dễ nhất cho người mới)
+1. Mở trình duyệt truy cập `http://<IP_MAY_IN>:4408` (Fluidd) → vào mục **Configuration**.
+2. Sao lưu `printer.cfg` hiện tại (Download về máy tính), sau đó upload đè `klipper_config/printer.cfg` *(lưu ý giữ lại phần `#*# <--- SAVE_CONFIG --->` ở cuối file gốc của máy bạn nếu có)*.
+3. Upload `klipper_config/auto_leveling.cfg` vào thư mục gốc `config/`.
+4. Mở thư mục `Helper-Script/KAMP/` trong Configuration, upload đè 4 file:
+   - `klipper_config/Adaptive_Meshing.cfg`
+   - `klipper_config/KAMP_Settings.cfg`
+   - `klipper_config/Line_Purge.cfg`
+   - `klipper_config/Smart_Park.cfg`
+5. Bấm **SAVE & RESTART** (hoặc `FIRMWARE_RESTART`).
+
+#### Cách B: Dùng SSH / SCP từ máy tính
+```bash
+# 1. Sao lưu printer.cfg cũ trên máy in
+ssh root@<IP_MAY_IN> "cp /usr/data/printer_data/config/printer.cfg /usr/data/printer_data/config/printer.cfg.bak"
+
+# 2. Tải các file cấu hình Klipper & KAMP lên máy in
+scp klipper_config/printer.cfg klipper_config/auto_leveling.cfg root@<IP_MAY_IN>:/usr/data/printer_data/config/
+scp klipper_config/Adaptive_Meshing.cfg klipper_config/KAMP_Settings.cfg klipper_config/Line_Purge.cfg klipper_config/Smart_Park.cfg root@<IP_MAY_IN>:/usr/data/printer_data/config/Helper-Script/KAMP/
+
+# 3. Khởi động lại dịch vụ Klipper
+ssh root@<IP_MAY_IN> "/etc/init.d/S55klipper_service restart"
+```
+
+### Bước 4: Cập nhật binary GuppyScreen ZBOLT lên máy in
+```bash
+# Trên máy in: sao lưu bản gốc và dừng GuppyScreen
+ssh root@<IP_MAY_IN> "cp /usr/data/guppyscreen/guppyscreen /usr/data/guppyscreen/guppyscreen.bak && /etc/init.d/S99guppyscreen stop"
+
+# Từ máy tính: tải binary ZBOLT lên máy in
+scp release/guppyscreen root@<IP_MAY_IN>:/usr/data/guppyscreen/guppyscreen
+
+# Trên máy in: cấp quyền thực thi và khởi động lại GuppyScreen
+ssh root@<IP_MAY_IN> "chmod +x /usr/data/guppyscreen/guppyscreen && /etc/init.d/S99guppyscreen start"
+```
+
+### Bước 5: Cấu hình Start G-code trong Slicer (OrcaSlicer / PrusaSlicer)
+Dán dòng sau vào **Machine Start G-code** để kích hoạt Auto Adjust Z-Offset theo đúng loại nhựa:
 ```gcode
 START_PRINT BED_TEMP=[bed_temperature_initial_layer_single] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] FILAMENT=[filament_type]
 ```
